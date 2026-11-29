@@ -70,6 +70,9 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.sorter{display:flex}}
 .combo{position:relative;display:flex}
+.ghost{position:absolute;left:0;top:0;height:46px;display:flex;align-items:center;padding-left:43px;font-size:16px;color:#8b948d;pointer-events:none;white-space:pre;overflow:hidden;max-width:calc(100% - 160px);z-index:1}
+.ghost .gt{color:transparent}.ghost .gk{margin-left:8px;font-size:11px;border:1px solid #4a524c;border-radius:4px;padding:1px 5px;color:#9aa39d}
+#sug em.ex{font-style:normal;font-size:11px;font-weight:700;color:#1d7a3a;margin-left:6px}
 #sug{position:absolute;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;z-index:20;box-shadow:0 8px 24px #0005;max-height:340px;overflow:auto;font-size:15px}
 #sug li{padding:11px 10px;border-radius:6px;cursor:pointer}#sug li[aria-selected=true],#sug li:hover{background:var(--sel)}#sug small{color:var(--mute);margin-left:6px}
 .nowbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,28px)}
@@ -116,7 +119,7 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 <h1>Where has the ground shaken hardest in Los Angeles?</h1>
 <p>Pick any spot in the LA metro area. You get the strongest jolt it has had since 1800, in g, and the biggest shaking impulse, which also counts how long the shaking lasted. A distant magnitude 7.9 can lose to a closer magnitude 6 on the jolt and still win on duration.</p>
 <div class="ctl">
-<div class="fld srch"><label for="q">Search an address, ZIP code or place</label><div class="combo"><input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="200 N Spring St, 90012, Van Nuys…"><button id="go">Search</button><button id="loc" aria-label="Use my location" title="Use my location"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="2" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><ul id="sug" role="listbox" hidden></ul></div></div>
+<div class="fld srch"><label for="q">Search an address, ZIP code or place</label><div class="combo"><div class="ghost" id="ghost" aria-hidden="true" hidden></div><input id="q" type="search" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Address, ZIP or place · Tab completes"><button id="go">Search</button><button id="loc" aria-label="Use my location" title="Use my location"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="2" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><ul id="sug" role="listbox" hidden></ul></div></div>
 <div class="fld show"><span class="lt" id="showL">Show</span><span class="seg" role="group" aria-labelledby="showL"><button id="mA" aria-pressed="true">Peak g</button><button id="mC" aria-pressed="false">Impulse</button></span></div>
 <div class="fld"><label for="soil">Ground type</label><select id="soil"><option value="0">Automatic · USGS Vs30 map</option><option value="760">Rock, hills · Vs30 760</option><option value="450">Dense soil · Vs30 450</option><option value="360">Stiff basin soil · Vs30 360</option><option value="250">Soft soil · Vs30 250</option><option value="190">Very soft fill · Vs30 190</option></select></div>
 <p id="qmsg" class="qmsg" aria-live="polite"></p>
@@ -172,7 +175,7 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 <p><b>Faults.</b> Lines are Quaternary faults from the USGS Quaternary Fault and Fold Database: thicker lines slip faster, fainter lines have not moved for longer. Hover one to see its name.</p>
 <p><b>Old records are rough.</b> Before seismographs, epicentres and magnitudes were inferred from damage reports and can be off by tens of kilometres. Use the Period filter to keep only instrument-era events. For engineering decisions, use recorded ShakeMaps and a site-specific hazard study.</p></div>
 </div>
-<footer><p>Data: <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS ComCat</a>. Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Address search: <a href="https://photon.komoot.io/">Photon</a> and <a href="https://nominatim.openstreetmap.org/">Nominatim</a>. Faults: <a href="https://www.usgs.gov/programs/earthquake-hazards/faults">USGS Quaternary Fault and Fold Database</a>. Ground type: <a href="https://earthquake.usgs.gov/data/vs30/">USGS Vs30</a>. Places and ZIP codes: GeoNames and US Census. County outlines: US Census via us-atlas. Ground-motion equations follow the OpenQuake hazard library.</p></footer>
+<footer><p>Data: <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS ComCat</a>. Map tiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Address search: <a href="https://photon.komoot.io/">Photon</a>, the <a href="https://geocoding.geo.census.gov/">US Census Geocoder</a> and <a href="https://nominatim.openstreetmap.org/">Nominatim</a>. Faults: <a href="https://www.usgs.gov/programs/earthquake-hazards/faults">USGS Quaternary Fault and Fold Database</a>. Ground type: <a href="https://earthquake.usgs.gov/data/vs30/">USGS Vs30</a>. Places and ZIP codes: GeoNames and US Census. County outlines: US Census via us-atlas. Ground-motion equations follow the OpenQuake hazard library.</p></footer>
 </div></section>
 
 <script>
@@ -532,65 +535,137 @@ function timeline(){
 const tro=new ResizeObserver(()=>timeline());tro.observe($('tl'));
 // ===== Controls =====
 function setSpot(lat,lon,name){S.lat=lat;S.lon=lon;S.name=name;if(EV.length)query();else draw()}
-// Search: places and ZIP codes locally as you type, street addresses from Photon (OpenStreetMap) as you type, Nominatim as a fallback on Enter
+// Search: places and ZIP codes locally, street addresses from Photon (OpenStreetMap) as you type, exact house numbers
+// from the US Census geocoder (via JSONP: it sends no CORS headers), Nominatim as a last resort. Tab or → accepts the grey completion.
 let IDX=PLACES.map(p=>({n:p[0],d:'Los Angeles area',lat:p[1],lon:p[2],s:p[0].toLowerCase(),k:'place'})),sugs=[],act=-1;
 const inBox=(a,b)=>a>32.4&&a<36&&b>-120.8&&b<-114.4;
 function nearName(lat,lon){let best=null,bd=4;for(const p of IDX){if(p.zip)continue;const d=Math.hypot((p.lon-lon)*KX,(p.lat-lat)*KY);if(d<bd){bd=d;best=p}}return best?(bd<1.2?best.n:`Near ${best.n}`):'Custom spot'}
 const parseLL=q=>{const m=q.match(/^\s*(-?\d{2,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{2,3}(?:\.\d+)?)\s*$/);if(!m)return null;let a=+m[1],b=+m[2];if(a<0&&b>0)[a,b]=[b,a];if(b>0)b=-b;return inBox(a,b)?[a,b]:null};
 const looksAddr=q=>/^\s*\d+[a-z]?\s+\S/i.test(q)&&!/^\s*\d{5}\s*$/.test(q);
+// Street-word equivalence so "200 n spr" matches "200 North Spring Street"
+const ABBR={n:'north',s:'south',e:'east',w:'west',st:'street',ave:'avenue',av:'avenue',blvd:'boulevard',dr:'drive',rd:'road',pl:'place',ct:'court',ln:'lane',hwy:'highway',pkwy:'parkway',ter:'terrace',cir:'circle',wy:'way',mt:'mount',ste:'suite'};
+const LONG=Object.fromEntries(Object.entries(ABBR).map(([a,b])=>[b,a]));
+const tok=t=>t.toLowerCase().replace(/[.,#]/g,' ').split(/\s+/).filter(Boolean);
+const same=(a,b)=>a===b||ABBR[a]===b||ABBR[b]===a||(ABBR[a]&&ABBR[a]===ABBR[b]);
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+const fuzzy=(t,w)=>t.length>=5&&lev(t,w.slice(0,Math.max(t.length,Math.min(w.length,t.length+1))))<=(t.length>=7?2:1);
+const longForm=w=>ABBR[w]||w,normAddr=t=>tok(t).map(longForm).join(' ');
+const pref=(typed,word)=>word.startsWith(typed)||(LONG[word]||'').startsWith(typed)||(ABBR[word]||'').startsWith(typed);
+// Return the text to add after what was typed, if the candidate continues it
+function completion(typed,cand){
+  if(!typed.trim()||!cand)return'';const endsSpace=/\s$/.test(typed),T=tok(typed),C=cand.split(/\s+/).filter(Boolean),Cl=C.map(w=>w.toLowerCase().replace(/[.,#]/g,''));
+  if(T.length>C.length)return'';
+  for(let i=0;i<T.length-(endsSpace?0:1);i++)if(!same(T[i],Cl[i]))return'';
+  if(endsSpace){return T.length<C.length?C.slice(T.length).join(' '):''}
+  const i=T.length-1,t=T[i],w=Cl[i];if(!pref(t,w))return'';
+  const word=w.startsWith(t)?C[i]:(ABBR[w]&&ABBR[w].startsWith(t)?cap(ABBR[w]):LONG[w]&&LONG[w].startsWith(t)?LONG[w]:C[i]);
+  const restWord=word.slice(t.length),tail=C.slice(i+1).join(' ');
+  if(/[^\x00-\x7f]/.test(restWord))return'';return restWord+(tail?' '+tail:'')}
 function local(q){q=q.trim().toLowerCase();if(!q)return IDX.slice(0,8);const ll=parseLL(q);if(ll)return[{n:`${ll[0]}, ${ll[1]}`,d:'Coordinates',lat:ll[0],lon:ll[1],nm:null,k:'pin'}];
   if(/^\d{3,5}$/.test(q))return IDX.filter(p=>p.zip&&p.zip.startsWith(q)).slice(0,8);
   const out=[];for(const p of IDX){if(p.zip)continue;const i=p.s.indexOf(q);if(i<0)continue;out.push([i===0?0:p.s[i-1]===' '?1:2,p.n.length,p])}
   const seen=new Set();return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).filter(p=>{const k=p.n+p.d;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8)}
-const PH={ac:null,t:0,q:'',res:[],busy:false,down:false,cache:new Map()};
-function photonFmt(f){const p=f.properties,[lon,lat]=f.geometry.coordinates,addr=p.housenumber&&p.street?`${p.housenumber} ${p.street}`:p.street||'';
-  const named=p.name&&p.name!==addr,n=named?p.name:addr||p.name||'',area=[p.district&&p.district!==p.city?p.district:null,p.city||p.county,p.postcode].filter(Boolean);
-  const d=[named&&addr?addr:null,...area].filter(Boolean).join(', ');const isPlace=p.osm_key==='place'||['city','district','locality','county','state'].includes(p.type);return{n,d:isPlace?(p.county?p.county+' County':d):d,lat,lon,nm:n,k:isPlace?'place':p.housenumber||p.street?'addr':'poi'}}
-async function photon(q){
-  const key=q.trim().toLowerCase();if(PH.cache.has(key))return PH.cache.get(key);PH.ac?.abort();const ac=PH.ac=new AbortController();
-  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=34.05&lon=-118.25&limit=8&lang=en&bbox=-120.8,32.4,-114.4,36`,{signal:ac.signal});
+const PH={ac:null,t:0,q:'',busy:false,down:false,cache:new Map(),seq:0},CEN={down:false,cache:new Map(),n:0};
+const goodZip=z=>/^9[0-6]\d{3}$/.test(z||'')?z:'';
+function photonFmt(f){const p=f.properties,[lon,lat]=f.geometry.coordinates,street=p.street||(p.type==='street'?p.name:''),addr=p.housenumber&&street?`${p.housenumber} ${street}`:'';
+  const isPlace=p.osm_key==='place'||['city','district','locality','county','state'].includes(p.type),isStreet=p.type==='street'||(!p.housenumber&&p.osm_key==='highway');
+  const named=p.name&&p.name!==addr&&!isStreet,n=named?p.name:addr||street||p.name||'',area=[p.district&&p.district!==p.city?p.district:null,p.city||p.county,goodZip(p.postcode)].filter(Boolean);
+  const d=[named&&addr?addr:null,...area].filter(Boolean).join(', ');
+  return{n,d:isPlace?(p.county?p.county+' County':d):d,lat,lon,nm:n,k:isPlace?'place':isStreet?'street':p.housenumber?'addr':'poi',hn:p.housenumber||'',street,city:p.district||p.city||'',zip:goodZip(p.postcode),addr}}
+async function photon(q,tag){
+  const key=(tag||'')+q.trim().toLowerCase();if(PH.cache.has(key))return PH.cache.get(key);
+  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=34.05&lon=-118.25&limit=8&lang=en&bbox=-120.8,32.4,-114.4,36${tag?'&osm_tag='+tag:''}`);
   if(!r.ok)throw new Error('photon');const j=await r.json(),seen=new Set(),out=[];
   for(const f of j.features){if(f.properties.countrycode&&f.properties.countrycode!=='US')continue;const o=photonFmt(f),k=(o.n+'|'+o.d).toLowerCase();if(!o.n||seen.has(k))continue;seen.add(k);out.push(o)}
   PH.cache.set(key,out);return out}
-const qi=$('q'),ul=$('sug'),msg=t=>$('qmsg').textContent=t||'';
+// US Census geocoder through JSONP. Returns exact house points from street address ranges.
+const titleCase=s=>s.toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g,m=>m.toUpperCase());
+function census(addr){const key=addr.toLowerCase();if(CEN.cache.has(key))return Promise.resolve(CEN.cache.get(key));if(CEN.down)return Promise.resolve([]);
+  return new Promise(res=>{const cb='_cg'+(++CEN.n)+Math.random().toString(36).slice(2,7),sc=document.createElement('script');let done=false;
+    const fin=v=>{if(done)return;done=true;try{delete window[cb]}catch(_){window[cb]=undefined}sc.remove();clearTimeout(tm);CEN.cache.set(key,v);res(v)};
+    const tm=setTimeout(()=>fin([]),7000);
+    window[cb]=j=>{const m=((j&&j.result&&j.result.addressMatches)||[]).map(x=>{const c=x.addressComponents||{},street=titleCase([c.preDirection,c.preType,c.streetName,c.suffixType,c.suffixDirection].filter(Boolean).join(' ')),city=titleCase(c.city||''),zip=c.zip||'';
+      return{n:`${c.fromAddress?addr.match(/^\s*(\d+[a-z]?)/i)[1]:''} ${street}`.trim(),d:[city,zip].filter(Boolean).join(', '),lat:x.coordinates.y,lon:x.coordinates.x,k:'addr',exact:true}}).filter(o=>inBox(o.lat,o.lon));fin(m)};
+    sc.onerror=()=>{CEN.down=true;fin([])};
+    sc.src=`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(addr)}&benchmark=Public_AR_Current&format=jsonp&callback=${cb}`;document.head.appendChild(sc)})}
+const qi=$('q'),ul=$('sug'),gh=$('ghost'),msg=t=>$('qmsg').textContent=t||'';
 const ICON={addr:'<path d="M8 15s5-4.6 5-8.5A5 5 0 0 0 3 6.5C3 10.4 8 15 8 15z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6.5" r="1.8" fill="currentColor"/>',
+  street:'<path d="M5 15L7 1M11 15L9 1M8 3v2M8 8v2M8 13v1" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
   poi:'<rect x="2.5" y="2.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/>',
   place:'<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/>',
   zip:'<path d="M3 5.5h10M3 10.5h10M6.5 2.5l-1.5 11M11 2.5l-1.5 11" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
   pin:'<path d="M8 1v4M8 11v4M1 8h4M11 8h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="8" r="2" fill="currentColor"/>'};
 function hl(text,q){const t=String(text),i=q?t.toLowerCase().indexOf(q.trim().toLowerCase()):-1;if(i<0||!q.trim())return esc(t);const j=i+q.trim().length;return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,j))+'</mark>'+esc(t.slice(j))}
+// Ghost completion: the text that Tab would add
+const candText=p=>p?[p.n,p.addr].filter(Boolean):[];
+let ghostRest='';
+function ghost(){const q=qi.value,p=sugs[act>=0?act:0];ghostRest='';
+  if(p&&document.activeElement===qi&&qi.selectionStart===q.length)for(const c of candText(p)){const r=completion(q,c);if(r){ghostRest=r;break}}
+  if(ghostRest&&qi.scrollWidth>qi.clientWidth+2)ghostRest='';
+  gh.innerHTML=ghostRest?`<span class="gt">${esc(q)}</span>${esc(ghostRest)}<span class="gk">Tab</span>`:'';gh.hidden=!ghostRest}
 function showSug(list,hint){sugs=list;act=list.length&&qi.value.trim()?0:-1;const q=qi.value;
-  ul.innerHTML=list.map((p,i)=>`<li role="option" id="sg${i}" aria-selected="${i===act}"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${ICON[p.zip?'zip':p.k||'place']}</svg><span class="tx"><span>${hl(p.n,q)}</span>${p.d?`<small>${esc(p.d)}</small>`:''}</span></li>`).join('')+(hint?`<li class="hint" aria-hidden="true">${esc(hint)}</li>`:'');
-  ul.hidden=!list.length&&!hint;qi.setAttribute('aria-expanded',!ul.hidden);if(act>=0)qi.setAttribute('aria-activedescendant','sg0');else qi.removeAttribute('aria-activedescendant')}
+  ul.innerHTML=list.map((p,i)=>`<li role="option" id="sg${i}" aria-selected="${i===act}"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${ICON[p.zip&&p.k==='zip'?'zip':p.k||'place']}</svg><span class="tx"><span>${hl(p.n,q)}${p.exact?' <em class="ex">exact</em>':''}</span>${p.d?`<small>${esc(p.d)}</small>`:''}</span></li>`).join('')+(hint?`<li class="hint" aria-hidden="true">${esc(hint)}</li>`:'');
+  ul.hidden=!list.length&&!hint;qi.setAttribute('aria-expanded',!ul.hidden);if(act>=0)qi.setAttribute('aria-activedescendant','sg0');else qi.removeAttribute('aria-activedescendant');ghost()}
 function merge(q,loc,rem){const addr=looksAddr(q),L=addr?[...rem,...loc]:[...loc.slice(0,5),...rem],seen=new Set();
   return L.filter(o=>{const k=o.n.toLowerCase()+'|'+(o.k==='place'?'place':o.d.toLowerCase());if(seen.has(k))return false;seen.add(k);return true}).slice(0,8)}
-function onType(){const q=qi.value,loc=local(q);msg('');clearTimeout(PH.t);
+// For "number + street" queries, find the street with Photon, then ask Census for the exact house on the likeliest streets
+async function addressLookup(q){
+  const m=q.match(/^\s*(\d+[a-z]?)\s+(.+?)\s*$/i),hn=m[1],rest=m[2],streetPart=rest.split(',')[0].trim(),cityPart=rest.includes(',')?rest.split(',').slice(1).join(',').trim():'';
+  const [full,streets]=await Promise.all([photon(q),photon(streetPart,'highway').catch(()=>[])]);
+  const T=tok(streetPart).filter(t=>!/^\d+$/.test(t)||t.length<5);
+  // does a street name continue what was typed? (abbreviations and small typos allowed)
+  const streetOK=st=>{const W=tok(st);let j=0;for(let i=0;i<T.length;i++){const t=T[i],last=i===T.length-1;while(j<W.length&&!(same(t,W[j])||(last&&pref(t,W[j]))||fuzzy(t,W[j]))){if(i===0&&/^(n|s|e|w|north|south|east|west)$/.test(W[j]))j++;else return false}if(j>=W.length)return false;j++}return true};
+  const exactOSM=full.filter(o=>o.hn&&o.hn.toLowerCase()===hn.toLowerCase()&&streetOK(o.street));
+  const cands=[],seen=new Set();for(const o of [...full,...streets]){if(!o.street||!streetOK(o.street))continue;const area=o.zip||o.city;const k=(o.street+'|'+area).toLowerCase();if(seen.has(k)||!area)continue;seen.add(k);cands.push(o)}
+  const cityName=c=>(c||'').replace(/\s*(Neighborhood Council|Community Council)?\s*District\b.*$/i,'').replace(/\s+Northeast$|\s+Northwest$|\s+Southeast$|\s+Southwest$/,'').trim();
+  const tries=new Set();for(const o of cands.slice(0,4))tries.add(`${hn} ${o.street}, ${cityName(o.city)}, CA ${o.zip}`.replace(/,\s*,/g,','));
+  const best=cands[0]?cands[0].street:streetPart;tries.add(`${hn} ${best}, Los Angeles, CA`);
+  for(const c of [...new Set(cands.map(o=>cityName(o.city)).filter(c=>c&&c!=='Los Angeles'))].slice(0,3))tries.add(`${hn} ${best}, ${c}, CA`);
+  if(cityPart)tries.add(`${hn} ${best}, ${cityPart}${/\bca\b|california/i.test(cityPart)?'':', CA'}`);
+  const cen=(await Promise.all([...tries].map(census))).flat().filter(c=>streetOK(c.n.replace(/^\s*\d+[a-z]?\s+/i,''))),seenC=new Set(),exact=[];
+  for(const c of [...exactOSM.map(o=>({...o,exact:true})),...cen]){const k=normAddr(c.addr||c.n);if(seenC.has(k))continue;seenC.add(k);exact.push(c)}
+  const streetOnly=(exact.length?[]:cands).slice(0,3)
+    .map(o=>({...o,n:o.street,d:[o.city,o.zip,exact.length?'':'house number not found, showing the street'].filter(Boolean).join(', '),k:'street'}));
+  const others=full.filter(o=>!o.hn&&o.k!=='street'&&streetOK(o.n));
+  return [...exact,...full.filter(o=>o.hn&&!exactOSM.includes(o)&&streetOK(o.street)),...streetOnly,...others]}
+function onType(){const q=qi.value,loc=local(q),my=++PH.seq;msg('');clearTimeout(PH.t);
   const want=q.trim().length>=3&&/[a-z]/i.test(q)&&!parseLL(q)&&!PH.down;
   if(!want){PH.busy=false;showSug(loc,looksAddr(q)&&PH.down?'Street addresses aren’t searchable in this preview: try a ZIP code or place name.':'');return}
-  const cached=PH.cache.get(q.trim().toLowerCase());if(cached){showSug(merge(q,loc,cached));return}
-  showSug(loc,'Searching addresses…');PH.busy=true;PH.q=q;
-  PH.t=setTimeout(async()=>{try{const rem=await photon(q);if(qi.value!==q||document.activeElement!==qi)return;PH.busy=false;const m=merge(q,loc,rem);showSug(m,m.length?'':'No matches in Southern California')}
-    catch(e){if(e.name==='AbortError')return;PH.busy=false;PH.down=true;if(qi.value===q)onType()}},200)}
-function pick(p){clearTimeout(PH.t);PH.busy=false;showSug([]);qi.value=p.d&&p.k!=='place'?`${p.n}, ${p.d}`:p.n;msg('');S.cLat=p.lat;S.cLon=p.lon;S.scale=Math.max(S.scale,TILE.ok===true&&(p.k==='addr'||p.k==='poi')?60:p.zip?14:8);S.sel=null;setSpot(p.lat,p.lon,p.nm===null?null:(p.nm||p.n));paintHeat();selbar();
+  const key=q.trim().toLowerCase(),cached=PH.cache.get('R'+key);if(cached){showSug(merge(q,loc,cached));return}
+  showSug(loc.length?loc:sugs.filter(s=>completion(q,s.n)),looksAddr(q)?'Looking up addresses…':'Searching…');PH.busy=true;
+  PH.t=setTimeout(async()=>{try{const rem=looksAddr(q)?await addressLookup(q):await photon(q);PH.cache.set('R'+key,rem);if(my!==PH.seq||document.activeElement!==qi)return;PH.busy=false;const m=merge(q,loc,rem);showSug(m,m.length?'':'No matches in Southern California')}
+    catch(e){if(my!==PH.seq)return;PH.busy=false;PH.down=true;onType()}},looksAddr(q)?320:180)}
+function pick(p){clearTimeout(PH.t);PH.seq++;PH.busy=false;showSug([]);qi.value=p.d&&p.k!=='place'?`${p.n}, ${p.d.replace(/, house number not found.*$/,'')}`:p.n;msg(p.k==='street'&&/not found/.test(p.d)?'That house number wasn’t found, so the pin is on the street. Click the map to adjust it.':'');
+  S.cLat=p.lat;S.cLon=p.lon;S.scale=Math.max(S.scale,TILE.ok===true&&(p.k==='addr'||p.k==='poi'||p.k==='street')?60:p.zip?14:8);S.sel=null;setSpot(p.lat,p.lon,p.nm===null?null:(p.nm||p.n));paintHeat();selbar();
   document.querySelector('.mapcol').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 async function geocode(q){
-  msg('Looking up address…');const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  msg('Looking up address…');
+  const c=looksAddr(q)?await census(q+(/,/.test(q)?(/\bca\b|california/i.test(q)?'':', CA'):', Los Angeles, CA')):[];if(c.length)return c.length===1?pick(c[0]):(msg('Pick the matching address:'),showSug(c));
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
   try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=us&viewbox=-120.8,36,-114.4,32.4&bounded=1&q=${encodeURIComponent(q)}`,{signal:ac.signal,headers:{'Accept-Language':'en'}});
-    if(!r.ok)throw 0;const j=await r.json();if(!j.length){msg('No match in Southern California. Try adding the city or ZIP code.');return}
+    if(!r.ok)throw 0;const j=await r.json();if(!j.length){msg('No match in Southern California. Check the spelling, or add the city or ZIP code.');return}
     const L=j.map(x=>{const parts=x.display_name.split(', ');return{n:parts.slice(0,2).join(' '),nm:parts.slice(0,2).join(' '),d:parts.slice(2,5).join(', '),lat:+x.lat,lon:+x.lon,k:'addr'}});
     if(L.length===1)pick(L[0]);else{msg('Pick the matching address:');showSug(L)}}
   catch(_){const loc=local(q),why=LIVE?'Couldn’t look up that address just now':'Street-address lookup isn’t available in this preview';msg(loc.length?`${why}, so this is the nearest place name.`:`${why}. Try a ZIP code, neighbourhood or city, or click the map.`);if(loc.length)pick(loc[0])}
   finally{clearTimeout(tm)}}
-async function submit(){const q=qi.value.trim();if(!q)return;if(act>=0&&sugs[act])return pick(sugs[act]);const ll=parseLL(q);if(ll)return pick({n:q,nm:null,lat:ll[0],lon:ll[1],k:'pin'});
-  if(PH.busy&&!PH.down){try{const rem=await photon(q);const m=merge(q,local(q),rem);if(m.length)return pick(m[0])}catch(_){}}
+async function nomHouse(q){try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&viewbox=-120.8,36,-114.4,32.4&bounded=1&addressdetails=1&q=${encodeURIComponent(q)}`,{headers:{'Accept-Language':'en'}});const j=await r.json(),x=j[0];
+  if(!x||!x.address||!x.address.house_number)return null;const a=x.address;return{n:`${a.house_number} ${a.road||''}`.trim(),d:[a.suburb||a.neighbourhood||a.city,a.postcode].filter(Boolean).join(', '),lat:+x.lat,lon:+x.lon,k:'addr',exact:true}}catch(_){return null}}
+async function submit(){const q=qi.value.trim();if(!q)return;
+  if(act>=0&&sugs[act]&&!PH.busy){const p=sugs[act];if(p.k==='street'&&looksAddr(q)){msg('Looking up the house number…');const h=await nomHouse(q);if(h)return pick(h)}return pick(p)}const ll=parseLL(q);if(ll)return pick({n:q,nm:null,lat:ll[0],lon:ll[1],k:'pin'});
+  if(PH.busy&&!PH.down){msg('Looking up…');try{const rem=looksAddr(q)?await addressLookup(q):await photon(q),m=merge(q,local(q),rem);if(m.length)return pick(m[0])}catch(_){}}
   const loc=local(q);if(!looksAddr(q)&&loc.length)return pick(loc[0]);geocode(q)}
+function accept(){if(!ghostRest)return false;qi.value=qi.value+ghostRest;onType();return true}
 qi.addEventListener('input',onType);qi.addEventListener('focus',()=>{if(!qi.value)showSug(local(''));else onType()});
-qi.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){if(ul.hidden)onType();ev.preventDefault();if(!sugs.length)return;act=(act+(ev.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
-  ul.querySelectorAll('[role=option]').forEach((li,i)=>li.setAttribute('aria-selected',i===act));qi.setAttribute('aria-activedescendant','sg'+act);$('sg'+act)?.scrollIntoView({block:'nearest'})}
+for(const ev of ['keyup','click','scroll'])qi.addEventListener(ev,ghost);
+qi.addEventListener('keydown',ev=>{
+  if((ev.key==='Tab'&&!ev.shiftKey)||(ev.key==='ArrowRight'&&qi.selectionStart===qi.value.length)){if(accept()){ev.preventDefault();return}}
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){if(ul.hidden)onType();ev.preventDefault();if(!sugs.length)return;act=(act+(ev.key==='ArrowDown'?1:-1)+sugs.length)%sugs.length;
+    ul.querySelectorAll('[role=option]').forEach((li,i)=>li.setAttribute('aria-selected',i===act));qi.setAttribute('aria-activedescendant','sg'+act);$('sg'+act)?.scrollIntoView({block:'nearest'});ghost()}
   else if(ev.key==='Enter'){ev.preventDefault();submit()}else if(ev.key==='Escape'){ev.preventDefault();closeSug()}});
 ul.addEventListener('pointerdown',ev=>{const li=ev.target.closest('li[role=option]');if(li){ev.preventDefault();pick(sugs[+li.id.slice(2)])}});
-const closeSug=()=>{clearTimeout(PH.t);PH.busy=false;showSug([])};
+const closeSug=()=>{clearTimeout(PH.t);PH.seq++;PH.busy=false;showSug([])};
 qi.addEventListener('blur',()=>setTimeout(closeSug,150));$('go').onclick=submit;
+
 $('loc').onclick=()=>{if(!navigator.geolocation){msg('Location isn’t available in this browser.');return}msg('Finding your location…');
   try{navigator.geolocation.getCurrentPosition(p=>{const {latitude:a,longitude:b}=p.coords;if(!inBox(a,b)){msg('You seem to be outside Southern California, which this map covers.');return}pick({n:'Your location',nm:'Your location',d:'',lat:a,lon:b,k:'addr'})},
     ()=>msg('Couldn’t get your location. Check the browser’s location permission, or search instead.'),{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}catch(_){msg('Location isn’t available here.')}};
