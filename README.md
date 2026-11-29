@@ -7,9 +7,14 @@ estimated earthquake shaking on record since 1800:
 - **Impulse**: cumulative absolute velocity, CAV, in g·s (Campbell & Bozorgnia 2019),
   plus significant duration (Afshari & Stewart 2016)
 
+Type an address, ZIP code, neighbourhood or city to jump to a spot, and see whether it has
+ever been shaken harder than in the past 24 hours, 7 days or 30 days.
+
 No build step and no server code: it's `index.html` plus two JSON files in `data/`.
-When it's served from a normal domain, the page also fetches any earthquakes newer than the
-bundled catalog straight from USGS on load.
+When it's served from a normal domain, the page also fetches the latest earthquakes (M2.5+,
+up to the minute) straight from USGS on load, and street addresses are looked up with
+OpenStreetMap's Nominatim service (one request per search; their usage policy allows this for
+light traffic). ZIP codes and place names are searched locally from `data/places.json`.
 
 ## Host it at laquakes.cadenkraft.com (GitHub Pages)
 
