@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Refresh data/events.json from the USGS ComCat catalog (standard library only).
+
+Usage:  python3 scripts/update_data.py
+Pulls every M4+ earthquake within 400 km of downtown LA since 1800 and writes
+data/events.json in the compact format the page reads:
+[time, lat, lon, mag, magType, depth_km, place, id]
+"""
+import csv, io, json, pathlib, urllib.request
+
+URL = ("https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1800-01-01"
+       "&minmagnitude=4.0&latitude=34.05&longitude=-118.25&maxradiuskm=400&orderby=time-asc")
+OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "events.json"
+
+def main():
+    with urllib.request.urlopen(URL, timeout=120) as r:
+        text = r.read().decode("utf-8")
+    events = []
+    for row in csv.DictReader(io.StringIO(text)):
+        if row["type"] != "earthquake" or not row["mag"]:
+            continue
+        depth = row["depth"]
+        events.append([row["time"][:16], round(float(row["latitude"]), 4), round(float(row["longitude"]), 4),
+                       round(float(row["mag"]), 2), row["magType"], round(float(depth), 1) if depth else None,
+                       row["place"], row["id"]])
+    if len(events) < 3000:
+        raise SystemExit(f"Only {len(events)} events returned; refusing to overwrite {OUT}")
+    OUT.write_text(json.dumps(events, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    print(f"Wrote {len(events)} events to {OUT}")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA Peak Shaking History</title>
+<meta name="description" content="The strongest earthquake shaking every spot in the Los Angeles area has had since 1800: peak g and shaking impulse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a seismic-hazard desk: exact, calm, and frank about uncertainty.
+   IDEA: a USGS ShakeMap that remembers the whole record. Every place keeps its worst jolt and its longest pounding.
+   PICTURE: a big LA map coloured by the record value at each spot, with rupture traces, a pin, and a live readout under the cursor.
+   COLOUR and TYPE: ShakeMap intensity colours on stone ground, one crimson pin; Archivo condensed for headings, Archivo for text.
+   LAYOUT: title band with controls, then map beside two record cards, then the site's timeline, the sortable list, and the method. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f1,#111412);--ink:light-dark(#151a17,#e8ebe7);--mute:light-dark(#5a625d,#9aa39d);--line:light-dark(#d5d9d3,#2c322e);--card:light-dark(#ffffff,#1a1e1b);--sel:light-dark(#fff6f7,#2a1a1d);--pin:#c8102e;--band:light-dark(#151a17,#0a0c0b);--bandink:#eef0ec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:78%;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:28px;margin-bottom:10px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink);padding-bottom:28px}
+header p{max-width:70ch;margin:12px 0 0;color:#c4cac5;font-size:17px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-top:22px}
+.ctl label,.ctl .lab{display:grid;gap:4px;font-size:13px;color:#c4cac5}
+select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid #4a524c;background:#1f2420;color:#eef0ec;padding:0 12px}
+button{cursor:pointer}select:focus-visible,input:focus-visible,button:focus-visible,canvas:focus-visible{outline:3px solid #ffc800;outline-offset:2px}
+.seg{display:flex;border:1px solid #4a524c;border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;background:transparent}.seg button[aria-pressed=true]{background:#eef0ec;color:#151a17;font-weight:700}
+.coord{display:flex;gap:6px}.coord input{width:12.5em}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.mapbox{position:relative;height:clamp(420px,66vh,640px);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px;background:var(--card);color:var(--ink);border-color:var(--line)}
+.legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--card) 92%,transparent);border-radius:8px;padding:8px 10px;font-size:13px;max-width:calc(100% - 20px)}
+.legend .ramp{display:flex;gap:2px;margin-top:4px}.legend .ramp span{flex:1 1 0;min-width:34px;text-align:center;padding:2px 0;border-radius:3px;color:#111;font-weight:700;font-size:12px;white-space:nowrap}
+.status,.tip{position:absolute;font-size:13px;background:var(--card);padding:4px 8px;border-radius:6px;pointer-events:none}.status{left:10px;top:10px}
+.tip{box-shadow:0 2px 8px #0003;max-width:240px;line-height:1.35}
+.cards{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;gap:8px}
+.card.on{border-color:var(--pin);box-shadow:inset 4px 0 0 var(--pin)}
+.card h3{font-size:15px;font-stretch:100%;font-weight:600;color:var(--mute)}
+.where{font-size:13px;color:var(--mute)}
+.big{font-stretch:78%;font-weight:800;font-size:clamp(46px,6vw,72px);line-height:.95;white-space:nowrap}
+.big small{font-size:.4em;font-weight:600;margin-left:6px}
+.sub{font-size:15px;color:var(--mute);margin:0}.src{font-size:16px;margin:0}
+.mmi{display:inline-flex;align-items:center;gap:8px;font-weight:700}.mmi i{width:30px;height:30px;border-radius:6px;font-style:normal;color:#111;display:grid;place-items:center;font-size:13px;border:1px solid #0002}
+.vs{font-size:15px;margin:0;padding:0 4px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Archivo,sans-serif;fill:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:4px 6px}
+th button{all:unset;cursor:pointer;padding:8px 0;display:inline-block}th button:focus-visible{outline:2px solid var(--pin)}th[aria-sort] button{color:var(--ink);font-weight:800}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:middle}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;border-radius:3px;background:var(--ink);opacity:.8}.hist{color:var(--mute)}
+.more{margin-top:12px;background:var(--card);color:var(--ink);border-color:var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}.cols p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}footer{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}}
+@media(max-width:600px){.coord input{width:100%}.coord{width:100%}.ctl label{flex:1 1 140px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.sorter{display:flex}}
+.sorter{display:none;gap:8px;align-items:center;margin-bottom:8px;font-size:14px}.sorter select{background:var(--card);color:var(--ink);border-color:var(--line)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Where has the ground shaken hardest in Los Angeles?</h1>
+<p>Pick any spot in the LA metro area. You get the strongest jolt it has had since 1800, in g, and the biggest shaking impulse, which also counts how long the shaking lasted. A distant magnitude 7.9 can lose to a closer magnitude 6 on the jolt and still win on duration.</p>
+<div class="ctl">
+<label>Place<select id="place"></select></label>
+<label>Coordinates<span class="coord"><input id="ll" inputmode="decimal" autocomplete="off" aria-label="Latitude, longitude"><button id="go">Go</button></span></label>
+<div class="lab">Map and timeline show<span class="seg" role="group"><button id="mA" aria-pressed="true">Peak g</button><button id="mC" aria-pressed="false">Impulse</button></span></div>
+<label>Ground<select id="soil"><option value="760">Rock, hills (Vs30 760)</option><option value="450">Dense soil (Vs30 450)</option><option value="360" selected>Stiff basin soil (Vs30 360)</option><option value="250">Soft soil (Vs30 250)</option><option value="190">Very soft, fill (Vs30 190)</option></select></label>
+<label>Period<select id="era"><option value="1800">All records, 1800 on</option><option value="1900">Since 1900</option><option value="1932">Instrument era, 1932 on</option></select></label>
+</div></div></header>
+
+<section class="band"><div class="wrap main">
+<div class="mapbox"><canvas id="map" tabindex="0" aria-label="Map of record shaking. Click to choose a location; arrow keys pan, plus and minus zoom, Enter picks the map centre."></canvas>
+<div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<div class="status" id="status">Loading earthquake catalog…</div><div class="tip" id="tip" hidden></div>
+<div class="legend"><div id="legT"></div><div class="ramp" id="ramp"></div></div></div>
+<div class="cards" aria-live="polite">
+<div class="where" id="where"></div>
+<div class="card" id="cardA"></div>
+<div class="card" id="cardC"></div>
+<p class="vs" id="cmp"></p>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="tlT">Every earthquake felt at this spot</h2>
+<p class="sub" id="tlN"></p>
+<div class="fig" id="tl"><svg id="tls" role="img" aria-label="Estimated shaking at the chosen spot for each earthquake, by year"></svg></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Earthquakes that shook this spot hardest</h2>
+<p class="sub">Click a column heading to sort. Only earthquakes that reached at least 0.005 g here are listed. Duration is the time between 5% and 95% of the shaking energy arriving.</p>
+<div class="sorter"><label for="sortSel">Sort by</label><select id="sortSel"></select></div>
+<table class="stack" id="tbl"></table>
+<button class="more" id="more">Show 50</button>
+<p class="sub" style="margin-top:10px">Distance is to the nearest part of the modelled fault rupture, otherwise to the epicentre minus half a typical rupture length. Grey dates are before 1932, when locations and sizes were worked out from damage reports.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>How the estimate works</h2>
+<div class="cols">
+<div><p><b>Earthquakes.</b> Every earthquake of magnitude 4 or more within 400 km of downtown LA in the USGS Comprehensive Catalog (ComCat), from 1800 on. Explosions, nuclear tests and quarry blasts are excluded. <span id="catNote"></span></p>
+<p><b>Peak g.</b> Peak ground acceleration, the hardest single jolt, as a fraction of gravity (1 g = 9.81 m/s²). It comes from the Boore, Stewart, Seyhan and Atkinson (2014) NGA-West2 model, as does peak velocity. Intensity (MMI) is converted from these with Worden et al. (2012).</p>
+<p><b>Impulse.</b> Cumulative absolute velocity (CAV) adds up the size of the ground acceleration over the whole record, in g·s. It is acceleration × time: the impulse per unit mass the ground delivers. Long shaking from a big, distant rupture builds it up even when the peak is modest. It comes from the Campbell and Bozorgnia (2019) NGA-West2 model. The nuclear industry treats CAV above 0.16 g·s as potentially damaging (EPRI). Duration is from Afshari and Stewart (2016).</p></div>
+<div><p><b>Ruptures.</b> Big earthquakes break long stretches of fault. Eleven are modelled as approximate ruptures, including 1857 Fort Tejon, 1812 Wrightwood, 1952 Kern County, 1971 San Fernando, 1994 Northridge, 1933 Long Beach, Landers, Hector Mine and Ridgecrest. Their distances are measured to the rupture. Hanging-wall effects above dipping faults are not modelled.</p>
+<p><b>Read it as an estimate, not a recording.</b> The values are medians: real shaking at one site is often half or double. The models do not include deep-basin amplification, which strengthens long-period shaking under downtown and the San Fernando Valley, or local effects such as ridge tops and landslides.</p>
+<p><b>Old records are rough.</b> Before seismographs, epicentres and magnitudes were inferred from damage reports and can be off by tens of kilometres. Use the Period filter to keep only instrument-era events. For engineering decisions, use recorded ShakeMaps and a site-specific hazard study.</p></div>
+</div>
+<footer><p>Data: <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS ComCat</a>. County outlines: US Census via us-atlas. Ground-motion equations follow the OpenQuake hazard library.</p></footer>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// ===== BSSA14: PGA (g), PGV (cm/s) =====
+const K={pga:{e:[.4473,.4856,.2459,.4539],e4:1.431,e5:.05053,e6:-.1662,Mh:5.5,c1:-1.134,c2:.1917,c3:-.008088,h:4.5,c:-.6,Vc:1500,f4:-.15,f5:-.00701},
+pgv:{e:[5.037,5.078,4.849,5.033],e4:1.073,e5:-.1536,e6:.2252,Mh:6.2,c1:-1.243,c2:.1489,c3:-.00344,h:5.3,c:-.84,Vc:1300,f4:-.1,f5:-.00844}};
+const SOF={U:0,SS:1,NS:2,RS:3};
+const magTerm=(C,m,s)=>{const d=m-C.Mh;return C.e[s]+(m<=C.Mh?C.e4*d+C.e5*d*d:C.e6*d)};
+const siteC=(C,vs)=>({lin:C.c*Math.log(Math.min(vs,C.Vc)/760),f2:C.f4*(Math.exp(C.f5*(Math.min(vs,760)-360))-Math.exp(C.f5*400))});
+// ===== CB19: CAV (model output in m/s, converted to g·s in motion()); PGA coefficients for rock reference A1100 =====
+const CB={cav:{c0:-4.75,c1:1.397,c2:.282,c3:-1.062,c4:-.17,c5:-1.624,c6:.134,c7:6.325,c8:.054,c9:-.1,c11:1.015,c14:.1248,c16:1.087,c17:.0432,c18:.0127,c19:.00429,c20:-.0043,k1:400,k2:-1.311,k3:1},
+pga:{c0:-4.416,c1:.984,c2:.537,c3:-1.499,c4:-.496,c5:-2.773,c6:.248,c7:6.768,c8:0,c9:-.212,c11:1.09,c14:-.0064,c16:.393,c17:.0977,c18:.0333,c19:.00757,c20:-.0055,k1:865,k2:-1.186,k3:1.839}};
+const cbMag=(C,M)=>C.c0+C.c1*M+(M>4.5?C.c2*(M-4.5):0)+(M>5.5?C.c3*(M-5.5):0)+(M>6.5?C.c4*(M-6.5):0);
+const cbConst=(C,M,rv,nm,dip,hd)=>{const fm=Math.min(1,Math.max(0,M-4.5)),fh=Math.min(13,Math.max(0,hd-7))*(M<=5.5?C.c17:M>6.5?C.c18:C.c17+(C.c18-C.c17)*(M-5.5));
+  return cbMag(C,M)+(C.c8*rv+C.c9*nm)*fm+fh+(M<4.5?C.c19*dip:M>5.5?0:C.c19*(5.5-M)*dip)};
+const cbSed=(C,vs)=>{const z=Math.exp(7.089-1.144*Math.log(vs));return z<1?C.c14*(z-1):z>3?C.c16*C.k3*Math.exp(-.75)*(1-Math.exp(-.25*(z-3))):0};
+const cbSite=(C,vs)=>{const vm=vs/C.k1;return{lin:C.c11*Math.log(vm)+(vs>C.k1?C.k2*1.18*Math.log(vm):0)+cbSed(C,vs),nl:vs<=C.k1,vmn:vm**1.18}};
+const A1100S=cbSite(CB.pga,1100);
+// ===== AS16: significant duration D5-95 (s) =====
+const AS={m1:5.2,m2:7.4,b0:[2.182,2.302,2.541,1.612],b1:[3.628,3.467,3.17,4.536],b2:.9443,b3:-3.911,c1:.3165,c2:.2539,c3:.0932,c4:-.3183,vref:369.9};
+const asSrc=(M,s)=>{if(M<=AS.m1)return AS.b0[s];const b1=AS.b1[s]+(M>AS.m2?AS.b2*(AS.m2-6)+AS.b3*(M-AS.m2):AS.b2*(M-6));return 1/(4.9e6*3.2*(Math.exp(b1)/10**(1.5*M+16.05))**(1/3))};
+const asDist=r=>r<=10?AS.c1*r:r<=50?AS.c1*10+AS.c2*(r-10):AS.c1*10+AS.c2*40+AS.c3*(r-50);
+// ===== Intensity =====
+const mmiPGA=g=>{const l=Math.log10(Math.max(g*980.665,1e-6));return Math.min(10,Math.max(1,l<=1.57?1.78+1.55*l:-1.6+3.7*l))};
+const mmiPGV=v=>{const l=Math.log10(Math.max(v,1e-6));return Math.min(10,Math.max(1,l<=.53?3.78+1.47*l:2.89+3.16*l))};
+const MMI_NAME=['','Not felt','Weak','Weak','Light','Moderate','Strong','Very strong','Severe','Violent','Extreme'],ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const MMI_COL=[[255,255,255],[255,255,255],[191,204,255],[160,230,255],[128,255,255],[122,255,147],[255,255,0],[255,200,0],[255,145,0],[255,0,0],[200,0,0]];
+const mmiRGB=x=>{x=Math.min(10,Math.max(1,x));const i=Math.floor(x),f=x-i,a=MMI_COL[i],b=MMI_COL[Math.min(10,i+1)];return a.map((v,k)=>Math.round(v+(b[k]-v)*f))};
+const css=c=>`rgb(${c})`;
+// Colour scales in absolute units: stops map to palette steps III..X
+const SCALE={a:{stops:[.02,.04,.07,.1,.15,.22,.33,.5],u:'g',lab:v=>(+v.toFixed(2)).toString()},c:{stops:[.1,.16,.3,.5,.7,.9,1.2,1.8],u:'g·s',lab:v=>(+v.toFixed(2)).toString()}};
+const pos=(k,v)=>{const s=SCALE[k].stops,l=Math.log(Math.max(v,1e-9));if(l<=Math.log(s[0]))return 3-(Math.log(s[0])-l)/Math.log(2);for(let i=1;i<s.length;i++)if(l<=Math.log(s[i]))return 2+i+(l-Math.log(s[i-1]))/(Math.log(s[i])-Math.log(s[i-1]));return 10};
+// ===== Geometry =====
+const LAT0=34.3,LON0=-118.2,KX=111.32*Math.cos(LAT0*Math.PI/180),KY=110.95;
+const kx=lon=>(lon-LON0)*KX,ky=lat=>(lat-LAT0)*KY;
+const RUP={
+ushis92:{s:'SS',z:0,p:[[-120.43,35.9],[-120.3,35.72],[-119.8,35.2],[-119.45,34.95],[-118.9,34.81],[-118.5,34.7],[-118.1,34.55],[-117.63,34.36]]},
+cdmg18121208150000000:{s:'SS',z:0,p:[[-118.3,34.62],[-117.95,34.5],[-117.63,34.36],[-117.4,34.24]]},
+ci3319401:{s:'RS',z:0,dip:60,c:1,p:[[-119.07,34.97],[-118.55,35.32],[-118.47,35.256],[-118.99,34.906]]},
+ci3347678:{s:'RS',z:0,dip:45,c:1,p:[[-118.52,34.31],[-118.33,34.27],[-118.3,34.4],[-118.49,34.44]]},
+ci3144585:{s:'RS',z:5,dip:40,c:1,p:[[-118.633,34.253],[-118.467,34.167],[-118.375,34.289],[-118.541,34.375]]},
+ci3359741:{s:'SS',z:2,p:[[-117.97,33.62],[-118.2,33.8]]},
+ci3031111:{s:'SS',z:0,p:[[-116.43,34.13],[-116.48,34.35],[-116.55,34.5],[-116.75,34.68]]},
+ci9108652:{s:'SS',z:0,p:[[-116.17,34.47],[-116.27,34.6],[-116.42,34.8]]},
+ci38457511:{s:'SS',z:0,p:[[-117.43,35.62],[-117.6,35.77],[-117.76,35.9]]},
+ushis161:{s:'SS',z:0,p:[[-118,36.3],[-118.12,36.7],[-118.25,37.05]]},
+ci14607652:{s:'SS',z:0,p:[[-115.05,32.05],[-115.3,32.3],[-115.75,32.65]]}};
+const segD=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)};
+const inside=(x,y,q)=>{let r=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){const xi=q[i],yi=q[i+1],xj=q[j],yj=q[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)r=!r}return r};
+function rjb(e,x,y){
+  if(!e.q)return Math.max(0,Math.hypot(x-e.x,y-e.y)-e.red);
+  const q=e.q;if(e.closed&&inside(x,y,q))return 0;
+  let d=1e9,n=q.length;for(let i=0;i+2<n;i+=2)d=Math.min(d,segD(x,y,q[i],q[i+1],q[i+2],q[i+3]));
+  if(e.closed)d=Math.min(d,segD(x,y,q[n-2],q[n-1],q[0],q[1]));return d}
+// ===== Site state and per-event model =====
+let EV=[],SITE;
+const setSite=vs=>{SITE={vs,pga:siteC(K.pga,vs),pgv:siteC(K.pgv,vs),cav:cbSite(CB.cav,vs),dur:AS.c4*Math.log(Math.min(vs,600)/AS.vref)}};
+function motion(e,r){
+  const Ra=Math.sqrt(r*r+20.25),Rv=Math.sqrt(r*r+28.09);
+  const lr=e.Aa+e.Ba*Math.log(Ra)+K.pga.c3*(Ra-1),pr=Math.exp(lr),nl=Math.log((pr+.1)/.1);
+  const a=Math.exp(lr+SITE.pga.lin+SITE.pga.f2*nl),v=Math.exp(e.Av+e.Bv*Math.log(Rv)+K.pgv.c3*(Rv-1)+SITE.pgv.lin+SITE.pgv.f2*nl);
+  const rr=Math.sqrt(r*r+e.zt2),at=rr>=80?rr-80:0;
+  const A1100=Math.exp(e.Kp+e.Gp*Math.log(Math.sqrt(rr*rr+45.81))+CB.pga.c20*at+A1100S.lin);
+  const S=SITE.cav;let lc=e.Kc+e.Gc*Math.log(Math.sqrt(rr*rr+40.006))+CB.cav.c20*at+S.lin;
+  if(S.nl)lc+=CB.cav.k2*(Math.log(A1100+1.88*S.vmn)-Math.log(A1100+1.88));
+  return [a,v,Math.exp(lc)/9.80665,rr]}
+const duration=(e,rr)=>Math.exp(Math.log(e.Ds+asDist(rr))+SITE.dur);
+function prepEvent(a,i){
+  const [t,lat,lon,m,mt,d,place,id]=a,R=RUP[id],sn=R?R.s:'U',s=SOF[sn];
+  const e={i,t,yr:+t.slice(0,4),lat,lon,m,mt,place,id,x:kx(lon),y:ky(lat),red:(2/Math.PI)*.5*10**(-2.44+.59*m),
+    Aa:magTerm(K.pga,m,s),Ba:K.pga.c1+K.pga.c2*(m-4.5),Av:magTerm(K.pgv,m,s),Bv:K.pgv.c1+K.pgv.c2*(m-4.5)};
+  const rv=sn==='RS'?1:0,nm=sn==='NS'?1:0,dip=R&&R.dip?R.dip:rv?45:90;
+  let zt=R?R.z:(rv?Math.max(2.704-1.226*Math.max(m-5.849,0),0)**2:Math.max(2.673-1.136*Math.max(m-4.97,0),0)**2);
+  if(!R&&d!=null&&d>=0)zt=Math.min(zt,d);
+  const hd=d!=null&&d>0?Math.min(d,25):Math.max(zt+3,8);
+  e.zt2=zt*zt;e.Kc=cbConst(CB.cav,m,rv,nm,dip,hd);e.Gc=CB.cav.c5+CB.cav.c6*m;e.Kp=cbConst(CB.pga,m,rv,nm,dip,hd);e.Gp=CB.pga.c5+CB.pga.c6*m;
+  e.Ds=asSrc(m,sn==='U'?0:s===1?1:s===2?2:3);
+  if(R){e.q=R.p.flatMap(([lo,la])=>[kx(lo),ky(la)]);e.closed=!!R.c}
+  const s0=SITE;setSite(190);let r=0;while(r<700){const [g,,c]=motion(e,r);if(g<.003&&c<.006)break;r+=3}SITE=s0;e.rcut=r;return e}
+const label=e=>{let p=e.place.replace(/^\d+(\.\d+)?\s*km\s+[NSEW]{1,3}\s+of\s+/i,'near ').replace(/^Near /,'near ').replace(/^The \d{4}\s+/,'').replace(/\s*(Earthquake|earthquake).*$/,'').replace(/,?\s*(California|CA)\b.*$/,'').replace(/,\s*$/,'');return p||'Unnamed'};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+// ===== State =====
+const S={lat:34.0522,lon:-118.2437,name:'Downtown LA',metric:'a',vs:360,era:1800,cLat:34.05,cLon:-118.3,scale:0,sort:'a',dir:-1,n:12};
+try{const s=JSON.parse(localStorage.getItem('lashake2')||'{}');for(const k of['lat','lon','name','metric','vs','era','sort','dir'])if(s[k]!=null)S[k]=s[k]}catch(_){}
+const save=()=>{try{localStorage.setItem('lashake2',JSON.stringify({lat:S.lat,lon:S.lon,name:S.name,metric:S.metric,vs:S.vs,era:S.era,sort:S.sort,dir:S.dir}))}catch(_){}};
+const PLACES=[['Downtown LA',34.0522,-118.2437,1],['Hollywood',34.0928,-118.3287,2],['Santa Monica',34.0195,-118.4912,1],['Northridge',34.2283,-118.5368,1],['Sylmar',34.3078,-118.4492,2],['Burbank',34.1808,-118.309,2],['Glendale',34.1425,-118.2551,3],['Pasadena',34.1478,-118.1445,1],['Santa Clarita',34.3917,-118.5426,1],['Palmdale',34.5794,-118.1165,1],['Lancaster',34.6868,-118.1542,2],['Malibu',34.0259,-118.7798,2],['Thousand Oaks',34.1706,-118.8376,2],['Oxnard',34.1975,-119.1771,1],['Inglewood',33.9617,-118.3531,2],['Torrance',33.8358,-118.3406,2],['San Pedro',33.7361,-118.2923,3],['Long Beach',33.7701,-118.1937,1],['Whittier',33.9792,-118.0328,2],['El Monte',34.0686,-118.0276,3],['Pomona',34.0551,-117.75,2],['Ontario',34.0633,-117.6509,2],['San Bernardino',34.1083,-117.2898,1],['Riverside',33.9806,-117.3755,1],['Anaheim',33.8366,-117.9143,1],['Huntington Beach',33.6603,-117.9992,2],['Irvine',33.6846,-117.8265,1]];
+$('place').innerHTML='<option value="">Custom spot</option>'+PLACES.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+// ===== Heat grid (progressive) =====
+const G={lat1:33.2,lat2:35.15,lon1:-119.8,lon2:-116.4,st:.02};G.nc=Math.round((G.lon2-G.lon1)/G.st)+1;G.nr=Math.round((G.lat2-G.lat1)/G.st)+1;
+let grid=null,heat=document.createElement('canvas'),job=0;
+async function buildGrid(){
+  const my=++job,nc=G.nc,nr=G.nr,N=nc*nr,g={a:new Float32Array(N),c:new Float32Array(N),ia:new Int32Array(N).fill(-1),ic:new Int32Array(N).fill(-1)},xs=[],ys=[];
+  for(let c=0;c<nc;c++)xs[c]=kx(G.lon1+c*G.st);for(let r=0;r<nr;r++)ys[r]=ky(G.lat2-r*G.st);
+  const dx=xs[1]-xs[0],dy=ys[0]-ys[1],list=EV.filter(e=>e.yr>=S.era).sort((p,q)=>q.m-p.m);let last=performance.now();
+  for(let n=0;n<list.length;n++){const e=list[n];
+    let x0=e.x,x1=e.x,y0=e.y,y1=e.y;if(e.q)for(let i=0;i<e.q.length;i+=2){x0=Math.min(x0,e.q[i]);x1=Math.max(x1,e.q[i]);y0=Math.min(y0,e.q[i+1]);y1=Math.max(y1,e.q[i+1])}
+    const R=e.rcut+e.red,c0=Math.max(0,Math.floor((x0-R-xs[0])/dx)),c1=Math.min(nc-1,Math.ceil((x1+R-xs[0])/dx)),r0=Math.max(0,Math.floor((ys[0]-y1-R)/dy)),r1=Math.min(nr-1,Math.ceil((ys[0]-y0+R)/dy));
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const k=r*nc+c,[a,,cv]=motion(e,rjb(e,xs[c],ys[r]));if(a>g.a[k]){g.a[k]=a;g.ia[k]=e.i}if(cv>g.c[k]){g.c[k]=cv;g.ic[k]=e.i}}
+    if(performance.now()-last>40){grid=g;paintHeat();await new Promise(f=>setTimeout(f));if(my!==job)return;last=performance.now()}}
+  grid=g;paintHeat();$('status').hidden=true}
+function paintHeat(){
+  if(!grid)return;heat.width=G.nc;heat.height=G.nr;const x=heat.getContext('2d'),im=x.createImageData(G.nc,G.nr),k=S.metric,src=grid[k];
+  for(let i=0;i<src.length;i++){const p=pos(k,src[i]),c=mmiRGB(p);im.data.set([c[0],c[1],c[2],src[i]<=0?0:215],i*4)}x.putImageData(im,0,0);draw()}
+// ===== Map =====
+const cv=$('map'),ctx=cv.getContext('2d');let CO=[],W=0,H=0,dpr=1;
+const P=(lon,lat)=>[(lon-S.cLon)*KX*S.scale+W/2,-(lat-S.cLat)*KY*S.scale+H/2];
+const U=(sx,sy)=>[S.cLon+(sx-W/2)/(KX*S.scale),S.cLat-(sy-H/2)/(KY*S.scale)];
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+function landPath(){const p=new Path2D();for(const co of CO)for(const r of co.r){for(let i=0;i<r.length;i+=2){const [x,y]=P(r[i],r[i+1]);i?p.lineTo(x,y):p.moveTo(x,y)}p.closePath()}return p}
+function draw(){
+  if(!W)return;const dark=isDark(),ink=dark?'#e8ebe7':'#151a17';ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=dark?'#0c1a22':'#c9d8de';ctx.fillRect(0,0,W,H);
+  const land=landPath();ctx.fillStyle=dark?'#232724':'#e9e8e1';ctx.fill(land);
+  if(grid){ctx.save();ctx.clip(land);ctx.globalAlpha=dark?.8:1;ctx.imageSmoothingEnabled=true;const [x0,y0]=P(G.lon1-G.st/2,G.lat2+G.st/2),[x1,y1]=P(G.lon2+G.st/2,G.lat1-G.st/2);ctx.drawImage(heat,x0,y0,x1-x0,y1-y0);ctx.restore()}
+  ctx.strokeStyle=dark?'#ffffff40':'#00000038';ctx.lineWidth=1;ctx.stroke(land);ctx.lineCap='round';ctx.lineJoin='round';
+  for(const id in RUP){const R=RUP[id];ctx.beginPath();R.p.forEach(([lo,la],i)=>{const [x,y]=P(lo,la);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(R.c)ctx.closePath();ctx.strokeStyle=ink;ctx.lineWidth=R.c?1.5:3;ctx.setLineDash(R.c?[4,3]:[]);ctx.stroke()}
+  ctx.setLineDash([]);
+  const rank=S.scale>3.2?3:S.scale>1.7?2:1,boxes=[];ctx.font='600 13px Archivo,sans-serif';ctx.textBaseline='middle';
+  const [px,py]=P(S.lon,S.lat);boxes.push([px-10,py-28,px+10,py+2]);
+  for(const [n,la,lo,r] of PLACES){if(r>rank)continue;const [x,y]=P(lo,la);if(x<0||x>W||y<0||y>H)continue;const w=ctx.measureText(n).width,b=[x+6,y-8,x+10+w,y+8];
+    if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=dark?'#111412cc':'#ffffffcc';ctx.strokeText(n,x+7,y);ctx.fillText(n,x+7,y)}
+  if(res){const e=(S.metric==='a'?res.topA:res.topC).e,[ex,ey]=P(e.lon,e.lat);ctx.strokeStyle='#c8102e';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#c8102e';ctx.beginPath();ctx.arc(ex,ey,5,0,7);ctx.fill()}
+  ctx.fillStyle='#c8102e';ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py-16,9,Math.PI*.75,Math.PI*2.25);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py-16,3.2,0,7);ctx.fill()}
+const ro=new ResizeObserver(()=>{dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;if(!S.scale)S.scale=W/140;draw()});ro.observe(cv);
+const zoom=(f,sx=W/2,sy=H/2)=>{const [lo,la]=U(sx,sy);S.scale=Math.min(30,Math.max(.6,S.scale*f));const [lo2,la2]=U(sx,sy);S.cLon+=lo-lo2;S.cLat+=la-la2;draw()};
+$('zin').onclick=()=>zoom(1.5);$('zout').onclick=()=>zoom(1/1.5);
+cv.addEventListener('wheel',ev=>{ev.preventDefault();const b=cv.getBoundingClientRect();zoom(Math.exp(-ev.deltaY*.0015),ev.clientX-b.left,ev.clientY-b.top)},{passive:false});
+let drag=null;const ptrs=new Map(),tip=$('tip');
+function hover(sx,sy){
+  if(!grid||!EV.length){tip.hidden=true;return}const [lo,la]=U(sx,sy),c=Math.round((lo-G.lon1)/G.st),r=Math.round((G.lat2-la)/G.st);
+  if(c<0||r<0||c>=G.nc||r>=G.nr){tip.hidden=true;return}const k=r*G.nc+c,v=grid[S.metric][k],ix=grid['i'+S.metric][k];if(ix<0){tip.hidden=true;return}
+  const e=EV[ix];tip.innerHTML=`<b>${S.metric==='a'?fmtA(v)+' g':fmtC(v)+' g·s'}</b> record here<br>M${e.m.toFixed(1)} ${esc(label(e))}, ${e.yr}`;
+  tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.min(W-w-6,sx+14)+'px';tip.style.top=Math.max(6,sy-44)+'px'}
+cv.addEventListener('pointerleave',()=>tip.hidden=true);
+cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);drag={x:ev.clientX,y:ev.clientY,moved:false,pinch:0};tip.hidden=true});
+cv.addEventListener('pointermove',ev=>{const b=cv.getBoundingClientRect();if(!drag||!ptrs.has(ev.pointerId)){if(ev.pointerType==='mouse')hover(ev.clientX-b.left,ev.clientY-b.top);return}
+  const old=ptrs.get(ev.pointerId);ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(ptrs.size===2){const [a,c]=[...ptrs.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(drag.pinch)zoom(d/drag.pinch);drag.pinch=d;drag.moved=true;return}
+  if(Math.abs(ev.clientX-drag.x)+Math.abs(ev.clientY-drag.y)>5)drag.moved=true;S.cLon-=(ev.clientX-old[0])/(KX*S.scale);S.cLat+=(ev.clientY-old[1])/(KY*S.scale);draw()});
+cv.addEventListener('pointerup',ev=>{ptrs.delete(ev.pointerId);if(drag&&!drag.moved&&ptrs.size===0){const b=cv.getBoundingClientRect(),[lo,la]=U(ev.clientX-b.left,ev.clientY-b.top);setSpot(la,lo,null)}if(!ptrs.size)drag=null});
+cv.addEventListener('keydown',ev=>{const s=60/S.scale,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[ev.key];
+  if(m){ev.preventDefault();S.cLon+=m[0]/KX;S.cLat+=m[1]/KY;draw()}else if(ev.key==='+'||ev.key==='=')zoom(1.5);else if(ev.key==='-')zoom(1/1.5);else if(ev.key==='Enter')setSpot(S.cLat,S.cLon,null)});
+// ===== Point query =====
+let res=null;
+const fmtA=a=>a>=.1?a.toFixed(2):a>=.01?a.toFixed(3):a.toFixed(4),fmtV=v=>v>=10?v.toFixed(0):v>=1?v.toFixed(1):v.toFixed(2),fmtC=c=>c>=1?c.toFixed(2):c>=.01?c.toFixed(3):c.toFixed(4);
+const date=t=>new Date(t+'Z').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
+const away=r=>r<1?'with the rupture right underneath':`${Math.round(r)} km away`;
+const swatch=m=>`<i style="background:${css(mmiRGB(m))}">${ROMAN[Math.round(m)]}</i>`;
+function query(){
+  const x=kx(S.lon),y=ky(S.lat),L=[];
+  for(const e of EV){if(e.yr<S.era)continue;const r=rjb(e,x,y),[a,v,c,rr]=motion(e,r);L.push({e,r,a,v,c,d:duration(e,rr),mi:(mmiPGA(a)+mmiPGV(v))/2})}
+  if(!L.length)return;const top=k=>L.reduce((b,o)=>o[k]>b[k]?o:b,L[0]);
+  res={L,topA:top('a'),topC:top('c'),big:L.reduce((b,o)=>o.e.m>b.e.m?o:b,L[0])};render()}
+function card(o,k){
+  const e=o.e,hist=e.yr<1932?' <span class="hist">(from historical reports)</span>':'';
+  const head=k==='a'?`<h3>Hardest jolt · peak ground acceleration</h3><div class="big">${fmtA(o.a)}<small>g</small></div><p class="sub">${(o.a*9.80665).toFixed(o.a<.1?2:1)} m/s² · <span class="mmi">${swatch(mmiPGA(o.a))} ${MMI_NAME[Math.round(mmiPGA(o.a))]} shaking</span></p>`
+   :`<h3>Biggest impulse · cumulative absolute velocity</h3><div class="big">${fmtC(o.c)}<small>g·s</small></div><p class="sub">${Math.round(o.d)} s of strong shaking, peaking at ${fmtA(o.a)} g${o.c>=.16?' · above the 0.16 g·s damage threshold':''}</p>`;
+  return head+`<p class="src">From the <b>M${e.m.toFixed(1)} ${esc(label(e))}</b> earthquake, ${date(e.t)}, ${away(o.r)}.${hist}</p>`}
+function render(){
+  const {topA,topC,big,L}=res,vs=$('soil').selectedOptions[0].textContent.replace(/ \(.*/,'').toLowerCase();
+  $('where').textContent=`${S.name||'Custom spot'} · ${S.lat.toFixed(4)}, ${S.lon.toFixed(4)} · ${vs}`;
+  $('cardA').innerHTML=card(topA,'a');$('cardC').innerHTML=card(topC,'c');
+  $('cardA').classList.toggle('on',S.metric==='a');$('cardC').classList.toggle('on',S.metric==='c');
+  const rk=k=>[...L].sort((p,q)=>q[k]-p[k]).indexOf(big)+1;let t;
+  if(topA.e===topC.e&&topA.e===big.e)t=`The largest earthquake in the record also gave this spot its hardest jolt and its biggest impulse.`;
+  else if(topA.e===topC.e)t=`The same earthquake holds both records here. The largest quake in the record, the M${big.e.m.toFixed(1)} ${esc(label(big.e))} of ${big.e.yr}, ranks #${rk('a')} for peak g and #${rk('c')} for impulse, ${Math.round(big.r)} km away.`;
+  else t=`Different earthquakes hold the two records. The ${esc(label(topA.e))} quake was closer and hit harder, while the ${esc(label(topC.e))} quake shook longer.${big===topC||big===topA?'':` The largest quake in the record, the M${big.e.m.toFixed(1)} ${esc(label(big.e))}, ranks #${rk('a')} for peak g and #${rk('c')} for impulse.`}`;
+  $('cmp').innerHTML=t+' These are median estimates; real shaking at one site is often half to double.';
+  table();timeline();draw();save()}
+const COLS=[['n','Rank',0],['t','Date',0],['q','Earthquake',0],['m','Mag',1],['r','Distance',1],['a','Peak g',1],['v','Velocity',1],['c','Impulse',1],['d','Duration',1],['i','Intensity',0]];
+const SORTABLE={t:o=>o.e.t,m:o=>o.e.m,r:o=>o.r,a:o=>o.a,v:o=>o.v,c:o=>o.c,d:o=>o.d};
+$('sortSel').innerHTML=[['a','Peak g, highest'],['c','Impulse, highest'],['d','Duration, longest'],['v','Velocity, highest'],['m','Magnitude, largest'],['r','Distance, nearest'],['t','Date, newest']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+function table(){
+  const f=SORTABLE[S.sort],L=res.L.filter(o=>o.a>=.005).sort((p,q)=>{const x=f(p),y=f(q);return (x<y?-1:x>y?1:0)*S.dir}),T=L.slice(0,S.n),bk=S.sort in{a:1,v:1,c:1,d:1}?S.sort:S.metric,mx=Math.max(...T.map(o=>o[bk]));
+  const RK=new Map([...res.L].sort((p,q)=>q[S.metric]-p[S.metric]).map((o,i)=>[o,i+1]));$('sortSel').value=S.sort;
+  $('tbl').innerHTML=`<thead><tr>${COLS.map(([k,l,n])=>{const s=SORTABLE[k];return `<th class="${n?'n':''}"${S.sort===k?` aria-sort="${S.dir<0?'descending':'ascending'}"`:''}>${s?`<button data-k="${k}">${l}${S.sort===k?(S.dir<0?' ↓':' ↑'):''}</button>`:l}</th>`}).join('')}<th style="width:14%">Relative ${bk==='a'?'peak g':bk==='c'?'impulse':bk==='d'?'duration':'velocity'}</th></tr></thead><tbody>`+
+  T.map(o=>`<tr><td class="n">${RK.get(o)}</td><td class="n" style="text-align:left">${o.e.yr<1932?`<span class="hist">${date(o.e.t)}</span>`:date(o.e.t)}</td><td><a href="https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(o.e.id)}">${esc(cap(label(o.e)))}</a></td><td class="n">${o.e.m.toFixed(1)}</td><td class="n">${Math.round(o.r)} km</td><td class="n">${fmtA(o.a)} g</td><td class="n">${fmtV(o.v)} cm/s</td><td class="n">${fmtC(o.c)} g·s</td><td class="n">${Math.round(o.d)} s</td><td><span class="mmi" style="font-weight:400">${swatch(o.mi)}</span></td><td><div class="bar" style="width:${(100*o[bk]/mx).toFixed(1)}%"></div></td></tr>`).join('')+'</tbody>';
+  $('more').textContent=S.n>12?'Show fewer':'Show 50'}
+$('tbl').addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if(S.sort===k)S.dir=-S.dir;else{S.sort=k;S.dir=k==='r'?1:-1}table();save();$('tbl').querySelector(`button[data-k="${k}"]`).focus()});
+$('sortSel').onchange=ev=>{S.sort=ev.target.value;S.dir=S.sort==='r'?1:-1;table();save()};
+$('more').onclick=()=>{S.n=S.n>12?12:50;table()};
+function timeline(){
+  const s=$('tls'),W=s.clientWidth,H=s.clientHeight;if(!W||!res)return;const k=S.metric,isA=k==='a',narrow=W<520,top=isA?res.topA:res.topC;
+  const lo=isA?.002:.002,hi=isA?2:3,y0=Math.log10(lo),y1=Math.log10(hi),mL=narrow?40:58,mR=narrow?10:20,mT=14,mB=30,Y0=S.era;
+  const X=yr=>mL+(yr-Y0)/(2027-Y0)*(W-mL-mR),Y=v=>mT+(1-(Math.log10(Math.max(v,lo))-y0)/(y1-y0))*(H-mT-mB);
+  const pts=res.L.filter(o=>o[k]>=lo).sort((a,b)=>a.e.t<b.e.t?-1:1);let env='',run=0;
+  for(const o of pts)if(o[k]>run){env+=(env?`H${X(o.e.yr).toFixed(1)}V`:`M${X(o.e.yr).toFixed(1)},`)+Y(o[k]).toFixed(1);run=o[k]}env+=`H${X(2026.9)}`;
+  const ticks=(isA?[.002,.01,.05,.1,.5,1,2]:[.002,.01,.05,.16,.5,1,3]).filter(t=>!narrow||[.01,.1,.16,1].includes(t));
+  let g=ticks.map((t,i)=>`<line x1="${mL}" x2="${W-mR}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t===.16?'#c8102e':'var(--line)'}"${t===.16?' stroke-dasharray="4 4"':''}/><text x="${mL-6}" y="${Y(t)+4}" text-anchor="end">${t}${i===ticks.length-1?(isA?' g':''):''}</text>`).join('');
+  if(!isA&&!narrow)g+=`<text x="${W-mR}" y="${Y(.16)-6}" text-anchor="end" style="fill:#c8102e">0.16 g·s damage threshold</text>`;
+  g+=(Y0<1900?[1800,1850,1900,1950,2000]:Y0<1932?[1900,1925,1950,1975,2000,2025]:[1940,1960,1980,2000,2020]).filter(y=>!narrow||y%50===0||Y0>=1932&&y%40===0).map(y=>`<text x="${X(y)}" y="${H-8}" text-anchor="middle">${y}</text>`).join('');
+  if(Y0<1932)g+=`<line x1="${X(1932)}" x2="${X(1932)}" y1="${mT}" y2="${H-mB}" stroke="var(--mute)" stroke-dasharray="3 4"/>`+(narrow?'':`<text x="${X(1932)+5}" y="${mT+10}">Seismographs from 1932</text>`);
+  g+=pts.map(o=>`<circle cx="${X(o.e.yr+(+o.e.t.slice(5,7)-1)/12).toFixed(1)}" cy="${Y(o[k]).toFixed(1)}" r="${(1.2+Math.max(0,o.e.m-4)*1.4).toFixed(1)}" fill="${css(mmiRGB(pos(k,o[k])))}" stroke="#0007" stroke-width=".6"/>`).join('');
+  g+=`<path d="${env}" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/>`;
+  const lab=(o,txt,col)=>{const x=X(o.e.yr),y=Y(o[k]),right=x<W-190;return `<circle cx="${x}" cy="${y}" r="${3+Math.max(0,o.e.m-4)*1.4}" fill="none" stroke="${col}" stroke-width="2"/><text x="${right?x+12:x-12}" y="${y-10}" text-anchor="${right?'start':'end'}" style="fill:var(--ink);font-weight:700">${esc(txt)}</text>`};
+  if(res.big!==top&&!narrow)g+=lab(res.big,`M${res.big.e.m.toFixed(1)} ${label(res.big.e)}`,'var(--ink)');
+  g+=lab(top,`Record: ${label(top.e)} ${top.e.yr}`,'#c8102e');s.innerHTML=g;
+  $('tlT').textContent=isA?'Peak g from every earthquake felt here':'Shaking impulse from every earthquake felt here';
+  $('tlN').textContent=`${pts.length} earthquakes reached at least 0.002 ${isA?'g':'g·s'} here. Dot size shows magnitude. The line traces the record as it was broken over time.`}
+const tro=new ResizeObserver(()=>timeline());tro.observe($('tl'));
+// ===== Controls =====
+function setSpot(lat,lon,name){S.lat=lat;S.lon=lon;S.name=name;$('ll').value=`${lat.toFixed(4)}, ${lon.toFixed(4)}`;const i=PLACES.findIndex(p=>p[0]===name);$('place').value=i<0?'':i;if(EV.length)query();else draw()}
+$('place').onchange=ev=>{const p=PLACES[ev.target.value];if(p){S.cLat=p[1];S.cLon=p[2];setSpot(p[1],p[2],p[0])}};
+const goLL=()=>{const m=$('ll').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return;let a=+m[1],b=+m[2];if(a<0&&b>0)[a,b]=[b,a];if(b>0)b=-b;if(a>32&&a<37&&b>-121&&b<-115){S.cLat=a;S.cLon=b;setSpot(a,b,null)}};
+$('go').onclick=goLL;$('ll').onkeydown=ev=>{if(ev.key==='Enter')goLL()};
+function legend(){const k=S.metric,sc=SCALE[k];$('legT').textContent=k==='a'?'Record peak ground acceleration (g)':'Record shaking impulse, CAV (g·s)';
+  $('ramp').innerHTML=sc.stops.map((v,i)=>`<span style="background:${css(mmiRGB(3+i))}">${sc.lab(v)}</span>`).join('')}
+const setMetric=m=>{S.metric=m;$('mA').setAttribute('aria-pressed',m==='a');$('mC').setAttribute('aria-pressed',m==='c');legend();paintHeat();if(res)render();else save()};
+$('mA').onclick=()=>setMetric('a');$('mC').onclick=()=>setMetric('c');
+const recompute=()=>{setSite(S.vs);$('status').hidden=false;$('status').textContent='Recomputing…';query();setTimeout(buildGrid,20)};
+$('soil').onchange=ev=>{S.vs=+ev.target.value;recompute()};$('era').onchange=ev=>{S.era=+ev.target.value;recompute()};
+$('soil').value=S.vs;$('era').value=S.era;S.cLat=S.lat;S.cLon=S.lon;setSite(S.vs);legend();$('mA').setAttribute('aria-pressed',S.metric==='a');$('mC').setAttribute('aria-pressed',S.metric==='c');setSpot(S.lat,S.lon,S.name);
+// Live top-up from USGS (works when self-hosted; blocked harmlessly inside sandboxed viewers)
+async function topUp(raw){
+  const last=raw.reduce((m,a)=>a[0]>m?a[0]:m,''),have=new Set(raw.map(a=>a[7])),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  try{const r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=4&latitude=34.05&longitude=-118.25&maxradiuskm=400&starttime=${last.slice(0,10)}`,{signal:ac.signal});
+    if(!r.ok)return 0;const j=await r.json();let n=0;
+    for(const f of j.features){if(have.has(f.id)||f.properties.type!=='earthquake'||f.properties.mag==null)continue;const [lo,la,d]=f.geometry.coordinates;
+      raw.push([new Date(f.properties.time).toISOString().slice(0,16),+la.toFixed(4),+lo.toFixed(4),+f.properties.mag.toFixed(2),f.properties.magType||'',d==null?null:+d.toFixed(1),f.properties.place||'',f.id]);n++}
+    return n}catch(_){return 0}finally{clearTimeout(tm)}}
+const catNote=raw=>{const last=raw.reduce((m,a)=>a[0]>m?a[0]:m,'');$('catNote').textContent=`${raw.length.toLocaleString()} earthquakes, current to ${date(last)}.`};
+Promise.all(['data/events.json','data/counties.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()}))).then(async([raw,co])=>{
+  CO=co;EV=raw.map(prepEvent);catNote(raw);query();setTimeout(buildGrid,20);
+  const n=await topUp(raw);if(n){EV=raw.map(prepEvent);catNote(raw);query();buildGrid()}
+}).catch(()=>{$('status').textContent='Could not load the earthquake data.';$('cardA').textContent='The earthquake catalog did not load. Reload the page to try again.'});
+}
+</script>
+</body>
+</html>
