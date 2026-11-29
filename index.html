@@ -94,7 +94,9 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 .tip hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .selbar[hidden]{display:none}.selbar{margin-top:10px;background:var(--card);border:1px solid var(--pin);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:12px;align-items:flex-start;box-shadow:inset 4px 0 0 var(--pin)}.selbar div{flex:1}
 .selbar button{height:36px;background:var(--bg);color:var(--ink);border-color:var(--line);font-size:14px;flex:none}
-.stale{opacity:.45;transition:opacity .15s}.owners{margin-top:16px}.owners h3{font-size:20px;margin-bottom:4px}.owners .sub{margin:0 0 8px}
+.stale{opacity:.45;transition:opacity .15s}.owners{margin-top:16px}.ownh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:4px}.ownh h3{margin:0}
+.ownr{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.ownr button{height:34px;padding:0 10px;font-size:13px;border:0;border-radius:0;background:var(--card);color:var(--ink)}.ownr button+button{border-left:1px solid var(--line)}.ownr button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.here{font-size:11px;font-weight:700;color:#fff;background:var(--pin);border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:1px}.owners h3{font-size:20px;margin-bottom:4px}.owners .sub{margin:0 0 8px}
 .ownl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px}
 .own{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:14px}
 .own:hover{background:var(--sel)}.own:focus-visible{outline:2px solid var(--pin)}.own[aria-pressed=true]{border-color:var(--pin);box-shadow:inset 3px 0 0 var(--pin)}
@@ -263,9 +265,9 @@ const inYr=e=>e.yr>=S.y0&&e.yr<=S.y1;
 const label=e=>{let p=e.place.replace(/^\d+(\.\d+)?\s*km\s+[NSEW]{1,3}\s+of\s+/i,'near ').replace(/^Near /,'near ').replace(/^(The )?\d{4}\s+/,'').replace(/\s*(Earthquake|earthquake).*$/,'').replace(/,?\s*(California|CA)\b.*$/,'').replace(/,\s*$/,'');return p||'Unnamed'};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 // ===== State =====
-const S={win:1,lat:34.0522,lon:-118.2437,name:'Downtown LA',metric:'a',vs:0,y0:1800,y1:2026,layer:'shake',flt:true,sel:null,cLat:34.05,cLon:-118.3,scale:0,sort:'a',dir:-1,n:12};
-try{const s=JSON.parse(localStorage.getItem('lashake3')||'{}');for(const k of['lat','lon','name','metric','vs','y0','y1','sort','dir','win','layer','flt'])if(s[k]!=null)S[k]=s[k]}catch(_){}
-const save=()=>{try{localStorage.setItem('lashake3',JSON.stringify({win:S.win,lat:S.lat,lon:S.lon,name:S.name,metric:S.metric,vs:S.vs,y0:S.y0,y1:S.y1,sort:S.sort,dir:S.dir,layer:S.layer,flt:S.flt}))}catch(_){}};
+const S={win:1,lat:34.0522,lon:-118.2437,name:'Downtown LA',metric:'a',vs:0,y0:1800,y1:2026,layer:'shake',flt:true,sel:null,ownR:10,cLat:34.05,cLon:-118.3,scale:0,sort:'a',dir:-1,n:12};
+try{const s=JSON.parse(localStorage.getItem('lashake3')||'{}');for(const k of['lat','lon','name','metric','vs','y0','y1','sort','dir','win','layer','flt','ownR'])if(s[k]!=null)S[k]=s[k]}catch(_){}
+const save=()=>{try{localStorage.setItem('lashake3',JSON.stringify({win:S.win,lat:S.lat,lon:S.lon,name:S.name,metric:S.metric,vs:S.vs,y0:S.y0,y1:S.y1,sort:S.sort,dir:S.dir,layer:S.layer,flt:S.flt,ownR:S.ownR}))}catch(_){}};
 const PLACES=[['Downtown LA',34.0522,-118.2437,1],['Hollywood',34.0928,-118.3287,2],['Santa Monica',34.0195,-118.4912,1],['Northridge',34.2283,-118.5368,1],['Sylmar',34.3078,-118.4492,2],['Burbank',34.1808,-118.309,2],['Glendale',34.1425,-118.2551,3],['Pasadena',34.1478,-118.1445,1],['Santa Clarita',34.3917,-118.5426,1],['Palmdale',34.5794,-118.1165,1],['Lancaster',34.6868,-118.1542,2],['Malibu',34.0259,-118.7798,2],['Thousand Oaks',34.1706,-118.8376,2],['Oxnard',34.1975,-119.1771,1],['Inglewood',33.9617,-118.3531,2],['Torrance',33.8358,-118.3406,2],['San Pedro',33.7361,-118.2923,3],['Long Beach',33.7701,-118.1937,1],['Whittier',33.9792,-118.0328,2],['El Monte',34.0686,-118.0276,3],['Pomona',34.0551,-117.75,2],['Ontario',34.0633,-117.6509,2],['San Bernardino',34.1083,-117.2898,1],['Riverside',33.9806,-117.3755,1],['Anaheim',33.8366,-117.9143,1],['Huntington Beach',33.6603,-117.9992,2],['Irvine',33.6846,-117.8265,1]];
 // ===== Ground type: USGS Vs30 grid (30 arc-seconds) =====
 const VS={lon0:-120.791667,latN:35.991667,d:1/120,nc:767,nr:432,b:null},vsImg=document.createElement('canvas');
@@ -296,11 +298,14 @@ async function buildGrid(){
   setSite(pointVs());g.done=true;grid=g;if(S.sel!=null&&!(EV[S.sel]&&inYr(EV[S.sel])))S.sel=null;owners();legend();paintHeat();selbar();stale(false);$('status').hidden=true}
 const OWNC=['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7'],OTHER=[178,172,166];
 const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// km coordinates of grid cell centres, and whether a cell is inside the local record-holder radius
+let GX=null,GY=null;const cellXY=()=>{if(GX)return;const N=G.nc*G.nr;GX=new Float32Array(N);GY=new Float32Array(N);for(let i=0;i<N;i++){GX[i]=kx(G.lon1+(i%G.nc)*G.st);GY[i]=ky(G.lat2-Math.floor(i/G.nc)*G.st)}};
+const inLocal=i=>{if(!S.ownR)return true;cellXY();const dx=GX[i]-kx(S.lon),dy=GY[i]-ky(S.lat);return dx*dx+dy*dy<=S.ownR*S.ownR};
 function owners(){
   if(!grid||!MASK)return;const ix=grid['i'+S.metric],cnt=new Map();let tot=0;
-  for(let i=0;i<ix.length;i++){if(!MASK[i]||ix[i]<0)continue;tot++;cnt.set(ix[i],(cnt.get(ix[i])||0)+1)}
+  for(let i=0;i<ix.length;i++){if(!MASK[i]||ix[i]<0||!inLocal(i))continue;tot++;cnt.set(ix[i],(cnt.get(ix[i])||0)+1)}
   const list=[...cnt].sort((a,b)=>b[1]-a[1]).map(([i,n],j)=>({i,n,pct:100*n/tot,col:j<8?OWNC[j]:null}));
-  OWN={list,tot,rgb:new Map(list.filter(o=>o.col).map(o=>[o.i,hexRGB(o.col)]))};renderOwners()}
+  OWN={list,tot,r:S.ownR,rgb:new Map(list.filter(o=>o.col).map(o=>[o.i,hexRGB(o.col)]))};renderOwners()}
 function selValues(){const e=EV[S.sel];if(!e||!grid)return null;const nc=G.nc,nr=G.nr,v=new Float32Array(nc*nr),k=S.metric;
   for(let r=0;r<nr;r++){const y=ky(G.lat2-r*G.st);for(let c=0;c<nc;c++){const i=r*nc+c;SITE=grid.cs[i];const m=motion(e,rjb(e,kx(G.lon1+c*G.st),y));v[i]=k==='a'?m[0]:m[2]}}
   setSite(pointVs());return v}
@@ -309,7 +314,7 @@ function paintHeat(){
   SELV=sel!=null&&grid.done?selValues():null;const selRGB=OWN&&OWN.rgb.get(sel)||[200,16,46];
   for(let i=0;i<src.length;i++){let c,al;
     if(SELV){const mine=ix[i]===sel,p=pos(k,SELV[i]);if(S.layer==='own'){c=mine?selRGB:OTHER;al=mine?235:ix[i]<0?0:50}else{c=mmiRGB(p);al=p<2.6?0:mine?235:60}}
-    else if(S.layer==='own'&&OWN){const h=OWN.rgb.get(ix[i]);c=h||OTHER;al=ix[i]<0?0:h?225:130}
+    else if(S.layer==='own'&&OWN){const h=OWN.rgb.get(ix[i]),inr=inLocal(i);c=inr&&h?h:OTHER;al=ix[i]<0?0:!inr?70:h?225:130}
     else{c=mmiRGB(pos(k,src[i]));al=src[i]<=0?0:215}
     im.data.set([c[0],c[1],c[2],al],i*4)}
   x.putImageData(im,0,0);draw()}
@@ -373,6 +378,7 @@ function draw(){
     for(const [n,la,lo,r] of PLACES){if(r>rank)continue;const [x,y]=P(lo,la);if(x<0||x>W||y<0||y>H)continue;const w=ctx.measureText(n).width,b=[x+6,y-8,x+10+w,y+8];
       if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
       ctx.fillStyle=ink;ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=dark?'#111412cc':'#ffffffcc';ctx.strokeText(n,x+7,y);ctx.fillText(n,x+7,y)}}
+  if(S.ownR&&(S.layer==='own'||S.sel!=null)){ctx.strokeStyle=dark?'#ffffffcc':'#151a17cc';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(px,py,S.ownR*S.scale,0,7);ctx.stroke();ctx.setLineDash([])}
   if(S.sel!=null&&EV[S.sel]){const e=EV[S.sel],[ex,ey]=P(e.lon,e.lat);ctx.strokeStyle='#c8102e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ex,ey,9,0,7);ctx.stroke();
     ctx.font='700 13px Archivo,sans-serif';ctx.textBaseline='middle';const t=`M${e.m.toFixed(1)} ${label(e)} ${e.yr}`;ctx.lineWidth=4;ctx.strokeStyle=dark?'#111412':'#fff';ctx.strokeText(t,ex+14,ey);ctx.fillStyle='#c8102e';ctx.fillText(t,ex+14,ey)}
   else if(res){const e=(S.metric==='a'?res.topA:res.topC).e,[ex,ey]=P(e.lon,e.lat);ctx.strokeStyle='#c8102e';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
@@ -414,14 +420,19 @@ function selectQuake(i,fromTable){
   fitTo(pts);draw();selbar();renderOwners();if(fromTable)document.querySelector('.mapcol').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function clearSel(){S.sel=null;SELV=null;paintHeat();selbar();renderOwners()}
 function selbar(){const el=$('selbar');if(S.sel==null||!EV[S.sel]){el.hidden=true;return}const e=EV[S.sel],k=S.metric,o=OWN&&OWN.list.find(x=>x.i===S.sel);let mx=0;
-  if(SELV&&grid&&MASK){const ix=grid['i'+k];for(let i=0;i<ix.length;i++)if(ix[i]===S.sel&&MASK[i]&&SELV[i]>mx)mx=SELV[i]}
-  el.innerHTML=`<div><b>M${e.m.toFixed(1)} ${esc(label(e))}</b>, ${date(e.t)}. ${o?`It holds the ${k==='a'?'peak-g':'impulse'} record across ${o.pct<1?'under 1':Math.round(o.pct)}% of the mapped land (solid colour), up to ${fmtK(k,mx)}.`:'It holds no records in the mapped area: everywhere it reached, another quake shook harder.'} Faded colour shows where it was felt but another quake shook harder.</div><button id="selx">Clear</button>`;
+  if(SELV&&grid&&MASK){const ix=grid['i'+k];for(let i=0;i<ix.length;i++)if(ix[i]===S.sel&&MASK[i]&&inLocal(i)&&SELV[i]>mx)mx=SELV[i]}
+  el.innerHTML=`<div><b>M${e.m.toFixed(1)} ${esc(label(e))}</b>, ${date(e.t)}. ${o?`It holds the ${k==='a'?'peak-g':'impulse'} record across ${o.pct<1?'under 1':Math.round(o.pct)}% of the land ${S.ownR?`within ${S.ownR} km of your spot`:'on the map'} (solid colour), up to ${fmtK(k,mx)}.`:`It holds no records ${S.ownR?`within ${S.ownR} km of your spot`:'on the map'}: there, another quake always shook harder.`} Faded colour shows where it was felt but another quake shook harder.</div><button id="selx">Clear</button>`;
   el.hidden=false;$('selx').onclick=clearSel}
-function renderOwners(){const el=$('owners');if(!OWN||!OWN.list.length){el.innerHTML='';return}const k=S.metric,top=OWN.list.slice(0,8),rest=100-top.reduce((s,o)=>s+o.pct,0);
-  el.innerHTML=`<h3>Which earthquakes hold the ${k==='a'?'peak-g':'impulse'} records${S.y0===1800&&S.y1===2026?'':`, ${S.y0} to ${S.y1}`}?</h3><p class="sub">Share of the mapped land where each quake caused the strongest shaking. Pick one to see its footprint, or switch the map to <button class="lnk" id="ownLay">Record holders</button>.</p>
-  <ol class="ownl">${top.map(o=>{const e=EV[o.i];return `<li><button class="own" data-i="${o.i}" aria-pressed="${S.sel===o.i}"><i style="background:${o.col}"></i><span class="on">M${e.m.toFixed(1)} ${esc(label(e))} <span class="yr">${e.yr}</span></span><span class="pc">${o.pct<1?'<1':Math.round(o.pct)}%</span></button></li>`}).join('')}</ol>
-  ${OWN.list.length>8?`<p class="sub">${OWN.list.length-8} other earthquakes hold the remaining ${Math.round(rest)}%.</p>`:''}`;
-  $('ownLay').onclick=()=>setLayer('own')}
+const spotName=()=>S.name||nearName(S.lat,S.lon);
+function renderOwners(){const el=$('owners');if(!OWN){el.innerHTML='';return}const k=S.metric,top=OWN.list.slice(0,8),rest=100-top.reduce((s,o)=>s+o.pct,0);
+  const where=S.ownR?`within ${S.ownR} km of ${spotName()}`:'across the map',here=res&&(k==='a'?res.topA:res.topC),hereI=here?here.e.i:-1;
+  const chips=`<div class="ownr" role="group" aria-label="Area to rank">${[[5,'5 km'],[10,'10 km'],[25,'25 km'],[0,'Whole map']].map(([r,l])=>`<button data-r="${r}" aria-pressed="${S.ownR===r}">${l}</button>`).join('')}</div>`;
+  el.innerHTML=`<div class="ownh"><h3>Which earthquakes hold the ${k==='a'?'peak-g':'impulse'} records ${esc(where)}${S.y0===1800&&S.y1===2026?'':`, ${S.y0} to ${S.y1}`}?</h3>${chips}</div>
+  <p class="sub">Share of the land ${S.ownR?`within ${S.ownR} km of your spot`:'on the map'} where each quake caused the strongest shaking. Pick one to see its footprint, or switch the map to <button class="lnk" id="ownLay">Record holders</button>.</p>
+  ${OWN.list.length?`<ol class="ownl">${top.map(o=>{const e=EV[o.i];return `<li><button class="own" data-i="${o.i}" aria-pressed="${S.sel===o.i}"><i style="background:${o.col}"></i><span class="on">M${e.m.toFixed(1)} ${esc(label(e))} <span class="yr">${e.yr}</span>${o.i===hereI?' <span class="here">your spot</span>':''}</span><span class="pc">${o.pct<1?'<1':Math.round(o.pct)}%</span></button></li>`}).join('')}</ol>
+  ${OWN.list.length>8?`<p class="sub">${OWN.list.length-8} other earthquakes hold the remaining ${Math.round(rest)}%.</p>`:''}`:`<p class="sub">There's no mapped land ${esc(where)}. Try a larger area.</p>`}`;
+  $('ownLay').onclick=()=>setLayer('own');
+  el.querySelectorAll('.ownr button').forEach(b=>b.onclick=()=>{S.ownR=+b.dataset.r;owners();legend();paintHeat();selbar();save()})}
 $('owners').addEventListener('click',ev=>{const b=ev.target.closest('button.own');if(b)selectQuake(+b.dataset.i,false)});
 // ===== Point query =====
 let res=null;
@@ -490,6 +501,7 @@ function card(o,k){
    :`<h3>Biggest impulse · cumulative absolute velocity</h3><div class="big">${fmtC(o.c)}<small>g·s</small></div><p class="sub">${Math.round(o.d)} s of strong shaking, peaking at ${fmtA(o.a)} g${o.c>=.16?' · above the 0.16 g·s damage threshold':''}</p>`;
   return head+`<p class="src">From the <b>M${e.m.toFixed(1)} ${esc(label(e))}</b> earthquake, ${date(e.t)}, ${away(o.r)}.${hist}</p>`}
 function render(){
+  owners();legend();if(S.layer==='own'||S.sel!=null)paintHeat();selbar();
   const {topA,topC,big,L}=res,pv=pointVs(),vs=S.vs?$('soil').selectedOptions[0].textContent.replace(/ ·.*/,'').toLowerCase():`${vsClass(pv)}, Vs30 ${pv} m/s from the USGS map`;
   $('where').textContent=`${S.name||nearName(S.lat,S.lon)} · ${S.lat.toFixed(4)}, ${S.lon.toFixed(4)} · ${vs}`;
   $('cardA').innerHTML=card(topA,'a');$('cardC').innerHTML=card(topC,'c');

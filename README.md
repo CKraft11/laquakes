@@ -183,7 +183,10 @@ models.
 - **Cutoff radius:** per event, the distance beyond which even very soft ground (Vs30 190) would
   see under 0.003 g and under 0.006 g·s. This skips negligible work without changing any records.
 - **Record holders:** the share of land cells (masked with US Census county outlines) whose
-  record each earthquake holds. Selecting an earthquake recomputes its own shaking at every cell.
+  record each earthquake holds, counted within 5, 10 (default) or 25 km of the chosen spot, or
+  across the whole map. At 2 km cells, a 5 km circle holds about 20 cells and a 10 km circle about
+  80, so small radii give a coarse share. The earthquake that holds the record at the spot itself
+  (from the exact point query) is marked. Selecting an earthquake recomputes its own shaking at every cell.
   Solid colour marks where it holds the record; faded colour marks where something else shook
   harder.
 - **Your spot:** the point query uses the same models at the exact coordinates with that point's
