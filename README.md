@@ -7,8 +7,15 @@ estimated earthquake shaking on record since 1800:
 - **Impulse**: cumulative absolute velocity, CAV, in g·s (Campbell & Bozorgnia 2019),
   plus significant duration (Afshari & Stewart 2016)
 
-Type an address, ZIP code, neighbourhood or city to jump to a spot, and see whether it has
-ever been shaken harder than in the past 24 hours, 7 days or 30 days.
+Features:
+
+- Address autocomplete (Photon / OpenStreetMap), ZIP codes and place names, or "use my location"
+- Real street map (OpenStreetMap tiles) with layers for record shaking, which quake holds each
+  area's record, and ground type (USGS Vs30), plus a Quaternary fault overlay
+- Pick any earthquake to see its footprint and where it set the record
+- Draggable time range over the whole 1800–today catalog
+- "Has this spot been shaken harder than today?" using live USGS data
+- Ground type is read automatically from the USGS Vs30 map at every point
 
 No build step and no server code: it's `index.html` plus two JSON files in `data/`.
 When it's served from a normal domain, the page also fetches the latest earthquakes (M2.5+,
@@ -45,6 +52,22 @@ Any static host works. Upload the folder as is:
 
 These hosts won't run the weekly refresh workflow. Run `python3 scripts/update_data.py`
 and redeploy when you want fresh data (the page tops up recent quakes live in the meantime).
+
+## Data files
+
+| File | What | Rebuild with |
+|---|---|---|
+| `data/events.json`, `data/recent.json` | USGS ComCat earthquakes | `python3 scripts/update_data.py` (runs weekly in CI) |
+| `data/faults.json` | USGS Quaternary Fault and Fold Database, simplified | `python3 scripts/build_faults.py` |
+| `data/vs30.bin` | USGS global hybrid Vs30 mosaic, LA window, 30″ cells | `pip install h5py numpy requests && python3 scripts/build_vs30.py` |
+| `data/places.json` | GeoNames places and ZIP code centroids | one-off |
+| `data/counties.json` | US Census county outlines | one-off |
+
+Third-party services called from the browser (all free, no keys): OpenStreetMap tiles
+(`tile.openstreetmap.org`, attribution shown on the map), Photon (`photon.komoot.io`) for
+autocomplete, Nominatim for address fallback, and the USGS earthquake API. They're fine for a
+personal site's traffic; if the site gets heavy use, switch the tiles to a hosted provider with
+a key, as the OSM tile usage policy asks.
 
 ## Run locally
 
