@@ -141,7 +141,7 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap nowbox">
-<div class="nowhead"><h2>Has this spot been shaken harder than today?</h2><div class="seg win" role="group" aria-label="Compare the past"><button data-w="1" aria-pressed="true">24 hours</button><button data-w="7" aria-pressed="false">7 days</button><button data-w="30" aria-pressed="false">30 days</button></div></div>
+<div class="nowhead"><h2 id="nowH">Has this spot been shaken harder than today?</h2><div class="seg win" role="group" aria-label="Compare the past"><button data-w="1" aria-pressed="true">24 hours</button><button data-w="7" aria-pressed="false">7 days</button><button data-w="30" aria-pressed="false">30 days</button></div></div>
 <div id="nowBody" aria-live="polite"></div>
 </div></section>
 
@@ -435,7 +435,21 @@ function query(){
 // ===== Today vs history =====
 let REC=[],NOW=Date.now(),LIVE=false;
 const fmtK=(k,v)=>k==='a'?fmtA(v)+' g':fmtC(v)+' g·s';
-const ago=ms=>{const h=(NOW-ms)/36e5;return h<1?`${Math.max(1,Math.round(h*60))} min ago`:h<48?`${Math.round(h)} h ago`:`${Math.round(h/24)} days ago`};
+// Relative wording from the visitor's real date, on the LA calendar: today, yesterday, on Tuesday, last week, 3 weeks ago...
+const LA='America/Los_Angeles',inLA=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone===LA}catch(_){return false}})();
+const dayKey=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:LA});
+const dayDiff=ms=>Math.round((Date.parse(dayKey(Date.now()))-Date.parse(dayKey(ms)))/864e5);
+const clock=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:LA})+(inLA?'':' PT');
+const mday=(ms,yr)=>new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric',...(yr?{year:'numeric'}:{}),timeZone:LA});
+const wkday=ms=>new Date(ms).toLocaleDateString('en-US',{weekday:'long',timeZone:LA});
+function when(ms){const d=dayDiff(ms),yr=dayKey(ms).slice(0,4)!==dayKey(Date.now()).slice(0,4);
+  if(d<=0)return{full:`today at ${clock(ms)}`,word:'today',poss:"today's",short:'Today'};
+  if(d===1)return{full:`yesterday at ${clock(ms)}`,word:'yesterday',poss:"yesterday's",short:'Yesterday'};
+  if(d<7){const w=wkday(ms);return{full:`on ${w} at ${clock(ms)}`,word:`on ${w}`,poss:`${w}'s`,short:w}}
+  if(d<14)return{full:`last week, on ${mday(ms)}`,word:'last week',poss:"last week's",short:mday(ms,yr)};
+  if(d<60){const n=Math.round(d/7);return{full:`${n} weeks ago, on ${mday(ms,yr)}`,word:`${n} weeks ago`,poss:"that quake's",short:mday(ms,yr)}}
+  if(d<365){const n=Math.round(d/30.4);return{full:`${n<=1?'about a month':n+' months'} ago, on ${mday(ms,yr)}`,word:`on ${mday(ms,yr)}`,poss:"that quake's",short:mday(ms,yr)}}
+  return{full:`on ${mday(ms,1)}`,word:`on ${mday(ms,1)}`,poss:"that quake's",short:mday(ms,1)}}
 const ptime=ms=>new Date(ms).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT';
 function nowInfo(){
   const k=S.metric,from=NOW-S.win*864e5,win=res.RL.filter(o=>o.ms>=from&&o.ms<=NOW+6e5),ids=new Set(win.map(o=>o.e.id));
@@ -443,22 +457,26 @@ function nowInfo(){
   const above=hist.filter(o=>o[k]>v0),rec=hist.reduce((b,o)=>o[k]>b[k]?o:b,hist[0]),last=above.reduce((b,o)=>!b||o.e.t>b.e.t?o:b,null);
   return {k,win,cur,v0,above,rec,last}}
 function renderNow(){
-  const N=nowInfo(),{k,cur,v0,above,rec,last}=N,per=S.win===1?'the past 24 hours':`the past ${S.win} days`,asOf=LIVE?'live from USGS':`USGS data as of ${ptime(NOW)}`;
+  const N=nowInfo(),{k,cur,v0,above,rec,last}=N,stale=!LIVE&&Date.now()-NOW>3*36e5,span=S.win===1?'24 hours':S.win+' days';
+  const per=stale?`the ${span} up to ${mday(NOW,1)}`:`the past ${span}`,saved=when(NOW);
+  const asOf=LIVE?'live from USGS':stale?`live USGS data couldn’t load, so this uses earthquake data saved ${saved.full}`:`USGS data as of ${saved.full}`;
+  const W=cur?when(cur.ms):null;N.short=W?W.short:'';
+  $('nowH').textContent=W?`Has this spot been shaken harder than ${W.word}?`:stale?'Has this spot been shaken harder recently?':`Has this spot been shaken harder than ${S.win===1?'today':S.win===7?'this week':'this month'}?`;
   res.now=N;let h,t;
   if(!cur){h='No shaking in '+per+'.';t=`<p>No earthquake of magnitude 2.5 or more struck within 400 km in ${per} (${asOf}). The ground here is at rest.</p><p>Its most stressed moment was <b>${date(rec.e.t)}</b>: ${fmtK(k,rec[k])} from the M${rec.e.m.toFixed(1)} ${esc(label(rec.e))} earthquake.</p>`}
-  else{const q=`the M${cur.e.m.toFixed(1)} ${esc(label(cur.e))} earthquake, ${ptime(cur.ms)} (${ago(cur.ms)})`;
+  else{const q=`the M${cur.e.m.toFixed(1)} ${esc(label(cur.e))} earthquake ${W.full}`;
     if(!above.length){h='No. This is the hardest it has ever been shaken.';t=`<p>In ${per}, ${q} gave this spot about <b>${fmtK(k,v0)}</b>, more than any earthquake in the record from ${S.y0} to ${S.y1}.</p>`}
     else{const x=rec[k]/Math.max(v0,1e-9);h=`Yes, ${above.length.toLocaleString()} time${above.length>1?'s':''} before.`;
       t=`<p>In ${per}, the strongest shaking here was about <b>${fmtK(k,v0)}</b>, from ${q}.</p>
-      <p>The last time it was shaken harder was <b>${date(last.e.t)}</b>: ${fmtK(k,last[k])} from the M${last.e.m.toFixed(1)} ${esc(label(last.e))} quake. The most stressed it has ever been was <b>${date(rec.e.t)}</b>: ${fmtK(k,rec[k])} from the M${rec.e.m.toFixed(1)} ${esc(label(rec.e))}, ${x>=10?Math.round(x):x.toFixed(1)}× today's level.</p>`}}
-  t+=`<p class="sub">${cap(asOf)}. Recent quakes down to magnitude 2.5 count toward today; history uses magnitude 4 and up, ${S.y0}–${S.y1}.</p>`;
+      <p>The last time it was shaken harder was <b>${date(last.e.t)}</b>: ${fmtK(k,last[k])} from the M${last.e.m.toFixed(1)} ${esc(label(last.e))} quake. The most stressed it has ever been was <b>${date(rec.e.t)}</b>: ${fmtK(k,rec[k])} from the M${rec.e.m.toFixed(1)} ${esc(label(rec.e))}, ${x>=10?Math.round(x):x.toFixed(1)}× ${W.poss} level.</p>`}}
+  t+=`<p class="sub">${cap(asOf)}. Recent quakes down to magnitude 2.5 count toward the recent window; history uses magnitude 4 and up, ${S.y0}–${S.y1}.</p>`;
   const lo=k==='a'?1e-4:1e-4,hi=k==='a'?1:3,P=v=>(100*(Math.log10(Math.max(v,lo))-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo))).toFixed(2);
   const rug=res.L.filter(o=>o[k]>=lo).map(o=>`<line x1="${P(o[k])}" x2="${P(o[k])}" y1="0" y2="30" stroke="var(--mute)" stroke-width=".25" opacity=".55"/>`).join('');
   const axv=k==='a'?[1e-4,1e-3,.01,.1,1]:[1e-4,1e-3,.01,.1,1];
   const mk=(v,col,txt,top)=>`<div class="mk" style="left:${P(v)}%;background:${col}"></div><div class="mkl" style="top:${top}px;${+P(v)>60?`right:${(100-P(v)).toFixed(2)}%;margin-right:6px`:`left:${P(v)}%;margin-left:6px`};color:${col}">${esc(txt)}</div>`;
-  const strip=`<div class="rug" role="img" aria-label="Today's shaking compared with every earthquake in the record"><svg viewBox="0 0 100 30" preserveAspectRatio="none">${rug}</svg>
+  const strip=`<div class="rug" role="img" aria-label="Recent shaking compared with every earthquake in the record"><svg viewBox="0 0 100 30" preserveAspectRatio="none">${rug}</svg>
     ${axv.map(v=>`<div class="ax" style="left:${P(v)}%">${v>=.01?v:v.toExponential(0).replace('e-','×10⁻').replace('×10⁻3','×10⁻³').replace('×10⁻4','×10⁻⁴')}${v===1?(k==='a'?' g':' g·s'):''}</div>`).join('')}
-    ${mk(rec[k],'#c8102e',`Record ${date(rec.e.t).slice(-4)}`,-8)}${cur?mk(v0,'#1f6fd6',S.win===1?'Today':`Past ${S.win} days`,Math.abs(P(v0)-P(rec[k]))<22?82:-8):''}</div>
+    ${mk(rec[k],'#c8102e',`Record ${date(rec.e.t).slice(-4)}`,-8)}${cur?mk(v0,'#1f6fd6',W.short,Math.abs(P(v0)-P(rec[k]))<22?82:-8):''}</div>
     <p class="sub">Each grey tick is one historical earthquake's shaking at this spot, on a log scale. ${cur?'Ticks right of the blue line shook it harder.':''}</p>`;
   $('nowBody').innerHTML=`<div class="nowgrid"><div><p class="verdict">${h}</p>${t}</div><div>${strip}</div></div>`}
 document.querySelectorAll('.win button').forEach(b=>b.onclick=()=>{S.win=+b.dataset.w;document.querySelectorAll('.win button').forEach(o=>o.setAttribute('aria-pressed',o===b));if(res){renderNow();timeline()}save()});
@@ -507,7 +525,7 @@ function timeline(){
   const lab=(o,txt,col)=>{const x=X(o.e.yr),y=Y(o[k]),right=x<W-190;return `<circle cx="${x}" cy="${y}" r="${3+Math.max(0,o.e.m-4)*1.4}" fill="none" stroke="${col}" stroke-width="2"/><text x="${right?x+12:x-12}" y="${y-10}" text-anchor="${right?'start':'end'}" style="fill:var(--ink);font-weight:700">${esc(txt)}</text>`};
   if(res.big!==top&&!narrow)g+=lab(res.big,`M${res.big.e.m.toFixed(1)} ${label(res.big.e)}`,'var(--ink)');
   g+=lab(top,`Record: ${label(top.e)} ${top.e.yr}`,'#c8102e');
-  if(res.now&&res.now.cur&&res.now.v0>=lo){const yv=Y(res.now.v0);g+=`<line x1="${mL}" x2="${W-mR}" y1="${yv}" y2="${yv}" stroke="#1f6fd6" stroke-width="1.5" stroke-dasharray="6 4"/><circle cx="${X(Math.min(Y1,2026.9))}" cy="${yv}" r="5" fill="#1f6fd6"/><text x="${mL+6}" y="${yv-6}" style="fill:#1f6fd6;font-weight:700">${S.win===1?'Today':'Past '+S.win+' days'}: ${fmtK(k,res.now.v0)}${narrow?'':' · dots above this line shook harder'}</text>`}
+  if(res.now&&res.now.cur&&res.now.v0>=lo){const yv=Y(res.now.v0);g+=`<line x1="${mL}" x2="${W-mR}" y1="${yv}" y2="${yv}" stroke="#1f6fd6" stroke-width="1.5" stroke-dasharray="6 4"/><circle cx="${X(Math.min(Y1,2026.9))}" cy="${yv}" r="5" fill="#1f6fd6"/><text x="${mL+6}" y="${yv-6}" style="fill:#1f6fd6;font-weight:700">${res.now.short}: ${fmtK(k,res.now.v0)}${narrow?'':' · dots above this line shook harder'}</text>`}
   s.innerHTML=g;
   $('tlT').textContent=isA?'Peak g from every earthquake felt here':'Shaking impulse from every earthquake felt here';
   $('tlN').textContent=`${pts.length} earthquakes reached at least 0.002 ${isA?'g':'g·s'} here. Dot size shows magnitude. The line traces the record as it was broken over time.`}
