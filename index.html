@@ -231,7 +231,7 @@ function rjb(e,x,y){
   let d=1e9,n=q.length;for(let i=0;i+2<n;i+=2)d=Math.min(d,segD(x,y,q[i],q[i+1],q[i+2],q[i+3]));
   if(e.closed)d=Math.min(d,segD(x,y,q[n-2],q[n-1],q[0],q[1]));return d}
 // ===== Site state and per-event model =====
-let EV=[],SITE;
+let EV=[],SITE,EVID=new Map();
 const SMEMO=new Map(),siteFor=vs=>{vs=Math.round(vs/4)*4;let o=SMEMO.get(vs);if(!o)SMEMO.set(vs,o={vs,pga:siteC(K.pga,vs),pgv:siteC(K.pgv,vs),cav:cbSite(CB.cav,vs),dur:AS.c4*Math.log(Math.min(vs,600)/AS.vref)});return o};
 const setSite=vs=>{SITE=siteFor(vs)};
 function motion(e,r){
@@ -257,7 +257,7 @@ function prepEvent(a,i){
   if(R){e.q=R.p.flatMap(([lo,la])=>[kx(lo),ky(la)]);e.closed=!!R.c}
   const s0=SITE;setSite(190);let r=0;while(r<700){const [g,,c]=motion(e,r);if(g<.003&&c<.006)break;r+=3}SITE=s0;e.rcut=r;return e}
 const inYr=e=>e.yr>=S.y0&&e.yr<=S.y1;
-const label=e=>{let p=e.place.replace(/^\d+(\.\d+)?\s*km\s+[NSEW]{1,3}\s+of\s+/i,'near ').replace(/^Near /,'near ').replace(/^The \d{4}\s+/,'').replace(/\s*(Earthquake|earthquake).*$/,'').replace(/,?\s*(California|CA)\b.*$/,'').replace(/,\s*$/,'');return p||'Unnamed'};
+const label=e=>{let p=e.place.replace(/^\d+(\.\d+)?\s*km\s+[NSEW]{1,3}\s+of\s+/i,'near ').replace(/^Near /,'near ').replace(/^(The )?\d{4}\s+/,'').replace(/\s*(Earthquake|earthquake).*$/,'').replace(/,?\s*(California|CA)\b.*$/,'').replace(/,\s*$/,'');return p||'Unnamed'};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 // ===== State =====
 const S={win:1,lat:34.0522,lon:-118.2437,name:'Downtown LA',metric:'a',vs:0,y0:1800,y1:2026,layer:'shake',flt:true,sel:null,cLat:34.05,cLon:-118.3,scale:0,sort:'a',dir:-1,n:12};
@@ -360,7 +360,7 @@ function draw(){
   ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   if(TILE.ok!==true){ctx.strokeStyle=dark?'#ffffff40':'#00000038';ctx.lineWidth=1;ctx.stroke(land)}
   ctx.lineCap='round';ctx.lineJoin='round';drawFaults(dark);
-  for(const id in RUP){const R=RUP[id],on=S.sel!=null&&EV[S.sel]&&EV[S.sel].id===id;ctx.beginPath();R.p.forEach(([lo,la],i)=>{const [x,y]=P(lo,la);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(R.c)ctx.closePath();
+  for(const id in RUP){const R=RUP[id],ev=EVID.get(id);if(ev&&!inYr(ev))continue;const on=S.sel!=null&&EV[S.sel]&&EV[S.sel].id===id;ctx.beginPath();R.p.forEach(([lo,la],i)=>{const [x,y]=P(lo,la);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(R.c)ctx.closePath();
     ctx.strokeStyle=on?'#c8102e':ink;ctx.lineWidth=on?4:R.c?1.5:3;ctx.setLineDash(R.c&&!on?[4,3]:[]);ctx.globalAlpha=on?1:.8;ctx.stroke()}
   ctx.setLineDash([]);ctx.globalAlpha=1;
   const [px,py]=P(S.lon,S.lat);
@@ -382,7 +382,7 @@ cv.addEventListener('wheel',ev=>{ev.preventDefault();const b=cv.getBoundingClien
 let drag=null;const ptrs=new Map(),tip=$('tip');
 function hover(sx,sy){
   if(!EV.length){tip.hidden=true;return}const [lo,la]=U(sx,sy),lines=[],k=S.metric,f=nearFault(lo,la,7/S.scale);
-  if(f)lines.push(`<b>${esc(f.n)}</b><br>${esc(cap(AGE[f.a]))} · slip ${SLIP[f.sl]}${f.se?` · ${esc(f.se.toLowerCase())}`:''}`);
+  if(f)lines.push(`<b>${esc(f.n)}</b><br>${esc(cap(AGE[f.a]))} · ${f.sl===4?'slip rate unknown':'slip '+SLIP[f.sl]}${f.se?` · ${esc(f.se.toLowerCase())}`:''}`);
   if(S.layer==='vs'){const v=vsAt(la,lo);if(v&&MASK)lines.push(`Ground: ${vsClass(v)}, Vs30 ${v} m/s`)}
   else if(grid){const c=Math.round((lo-G.lon1)/G.st),r=Math.round((G.lat2-la)/G.st);if(c>=0&&r>=0&&c<G.nc&&r<G.nr&&MASK&&MASK[r*G.nc+c]){const i=r*G.nc+c,ix=grid['i'+k][i];
     if(SELV){const e=EV[S.sel];lines.push(`${fmtK(k,SELV[i])} here from ${esc(label(e))}${ix===S.sel?' <b>(record)</b>':ix>=0?`<br>record: ${esc(label(EV[ix]))} ${EV[ix].yr}`:''}`)}
@@ -582,7 +582,7 @@ function legend(){const k=S.metric,sc=SCALE[k];
   $('ramp').innerHTML=sc.stops.map((v,i)=>`<span style="background:${css(mmiRGB(3+i))}">${sc.lab(v)}</span>`).join('')}
 const setMetric=m=>{S.metric=m;$('mA').setAttribute('aria-pressed',m==='a');$('mC').setAttribute('aria-pressed',m==='c');owners();legend();paintHeat();selbar();if(res)render();else save()};
 $('mA').onclick=()=>setMetric('a');$('mC').onclick=()=>setMetric('c');
-const recompute=()=>{$('status').hidden=false;$('status').textContent='Recomputing…';query();setTimeout(buildGrid,20)};
+const recompute=()=>{if(typeof BR!=='undefined')BR.dirty=false;$('status').hidden=false;$('status').textContent='Recomputing…';query();setTimeout(buildGrid,20)};
 $('soil').onchange=ev=>{S.vs=+ev.target.value;recompute()};
 // ===== Time range brush =====
 const BR={min:1800,max:2026},brush=$('brush');let brDrag=null,brT=0;
@@ -596,14 +596,14 @@ function brushDraw(){const svg=$('brs'),w=brush.clientWidth,h=brush.clientHeight
   $('rngT').textContent=S.y0===BR.min&&S.y1===BR.max?'all records, 1800 to today':`${S.y0} to ${S.y1}`;
   document.querySelectorAll('.rngp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.y0&&S.y1===BR.max))}
 function setRange(a,b,final){a=Math.round(a);b=Math.round(b);if(b-a<4){if(brDrag&&brDrag.k==='l')a=b-4;else b=a+4}a=Math.max(BR.min,Math.min(BR.max-4,a));b=Math.min(BR.max,Math.max(a+4,b));
-  const ch=a!==S.y0||b!==S.y1;S.y0=a;S.y1=b;brushDraw();if(ch&&EV.length)query();if(final&&(ch||brT)){clearTimeout(brT);brT=setTimeout(()=>{brT=0;recompute();save()},final==='key'?450:0)}}
+  const ch=a!==S.y0||b!==S.y1;S.y0=a;S.y1=b;if(ch)BR.dirty=true;brushDraw();if(ch&&EV.length)query();if(final&&BR.dirty){BR.dirty=false;clearTimeout(brT);brT=setTimeout(()=>{brT=0;recompute();save()},final==='key'?450:0)}}
 const yrAt=cx=>{const r=brush.getBoundingClientRect();return BR.min+(cx-r.left)/r.width*(BR.max+1-BR.min)};
 brush.addEventListener('pointerdown',ev=>{const y=yrAt(ev.clientX),t=ev.target.closest('[data-k]');let k=t?t.dataset.k:null;
   if(!k){k=Math.abs(y-S.y0)<Math.abs(y-S.y1)?'l':'r';if(k==='l')setRange(y,S.y1);else setRange(S.y0,y)}
   brDrag={k,y,a:S.y0,b:S.y1};brush.setPointerCapture(ev.pointerId);ev.preventDefault()});
 brush.addEventListener('pointermove',ev=>{if(!brDrag)return;const d=yrAt(ev.clientX)-brDrag.y,{a,b,k}=brDrag;
   if(k==='w'){const s=Math.max(BR.min-a,Math.min(BR.max-b,d));setRange(a+s,b+s)}else if(k==='l')setRange(a+d,b);else setRange(a,b+d)});
-brush.addEventListener('pointerup',()=>{if(brDrag){brDrag=null;setRange(S.y0,S.y1,true)}});
+const brEnd=()=>{if(brDrag){brDrag=null;setRange(S.y0,S.y1,true)}};brush.addEventListener('pointerup',brEnd);brush.addEventListener('pointercancel',brEnd);brush.addEventListener('lostpointercapture',brEnd);
 for(const [id,k] of [['brL','l'],['brR','r']])$(id).addEventListener('keydown',ev=>{const st={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-10,PageUp:10}[ev.key];
   let a=S.y0,b=S.y1;if(st!=null){if(k==='l')a+=st;else b+=st}else if(ev.key==='Home'){if(k==='l')a=BR.min;else b=a+4}else if(ev.key==='End'){if(k==='l')a=b-4;else b=BR.max}else return;ev.preventDefault();setRange(a,b,'key')});
 document.querySelectorAll('.rngp button').forEach(b=>b.onclick=()=>setRange(+b.dataset.r,BR.max,true));
@@ -621,10 +621,10 @@ async function live(raw){
     return {rec,n,now}}catch(_){return null}finally{clearTimeout(tm)}}
 const catNote=raw=>{const last=raw.reduce((m,a)=>a[0]>m?a[0]:m,'');$('catNote').textContent=`${raw.length.toLocaleString()} earthquakes, current to ${date(last)}.`};
 Promise.all(['data/events.json','data/counties.json','data/recent.json','data/vs30.bin'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return u.endsWith('.bin')?r.arrayBuffer():r.json()}))).then(async([raw,co,rj,vb])=>{
-  CO=co;VS.b=new Uint8Array(vb);paintVs();landMask();EV=raw.map(prepEvent);brushDraw();REC=rj.events.map(prepEvent);NOW=Date.parse(rj.generated);catNote(raw);query();setTimeout(buildGrid,20);loadFaults();
+  CO=co;VS.b=new Uint8Array(vb);paintVs();landMask();EV=raw.map(prepEvent);EVID=new Map(EV.map(e=>[e.id,e]));brushDraw();REC=rj.events.map(prepEvent);NOW=Date.parse(rj.generated);catNote(raw);query();setTimeout(buildGrid,20);loadFaults();
   fetch('data/places.json').then(r=>r.json()).then(pj=>{for(const [n,la,lo,c] of pj.places)if(!PLACES.some(p=>p[0]===n))IDX.push({n,d:c?c+' County':'',lat:la,lon:lo,s:n.toLowerCase(),k:'place'});
     for(const [z,c,la,lo] of pj.zips)IDX.push({n:z,d:c,nm:`${z} ${c}`,zip:z,lat:la,lon:lo,s:z,k:'zip'});if(res)render()}).catch(()=>{});
-  const L=await live(raw);if(L){LIVE=true;NOW=L.now;REC=L.rec.map(prepEvent);if(L.n)EV=raw.map(prepEvent);catNote(raw);query();if(L.n)buildGrid()}
+  const L=await live(raw);if(L){LIVE=true;NOW=L.now;REC=L.rec.map(prepEvent);if(L.n){EV=raw.map(prepEvent);EVID=new Map(EV.map(e=>[e.id,e]))}catNote(raw);query();if(L.n)buildGrid()}
 }).catch(()=>{$('status').textContent='Could not load the earthquake data.';$('cardA').textContent='The earthquake catalog did not load. Reload the page to try again.'});
 }
 </script>
