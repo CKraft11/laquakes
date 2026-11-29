@@ -91,7 +91,7 @@ a{color:inherit}footer{font-size:13px;color:var(--mute)}
 .tip hr{border:0;border-top:1px solid var(--line);margin:5px 0}
 .selbar[hidden]{display:none}.selbar{margin-top:10px;background:var(--card);border:1px solid var(--pin);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:12px;align-items:flex-start;box-shadow:inset 4px 0 0 var(--pin)}.selbar div{flex:1}
 .selbar button{height:36px;background:var(--bg);color:var(--ink);border-color:var(--line);font-size:14px;flex:none}
-.owners{margin-top:16px}.owners h3{font-size:20px;margin-bottom:4px}.owners .sub{margin:0 0 8px}
+.stale{opacity:.45;transition:opacity .15s}.owners{margin-top:16px}.owners h3{font-size:20px;margin-bottom:4px}.owners .sub{margin:0 0 8px}
 .ownl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px}
 .own{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:14px}
 .own:hover{background:var(--sel)}.own:focus-visible{outline:2px solid var(--pin)}.own[aria-pressed=true]{border-color:var(--pin);box-shadow:inset 3px 0 0 var(--pin)}
@@ -278,7 +278,9 @@ let grid=null,heat=document.createElement('canvas'),job=0,MASK=null,OWN=null,SEL
 function landMask(){const c=document.createElement('canvas');c.width=G.nc;c.height=G.nr;const x=c.getContext('2d');x.beginPath();
   for(const co of CO)for(const r of co.r){for(let i=0;i<r.length;i+=2){const px=(r[i]-G.lon1)/G.st+.5,py=(G.lat2-r[i+1])/G.st+.5;i?x.lineTo(px,py):x.moveTo(px,py)}x.closePath()}
   x.fill();const d=x.getImageData(0,0,G.nc,G.nr).data;MASK=new Uint8Array(G.nc*G.nr);for(let k=0;k<MASK.length;k++)MASK[k]=d[k*4+3]>127?1:0}
+const stale=on=>{for(const id of ['owners','legT','ramp'])$(id).classList.toggle('stale',on)};
 async function buildGrid(){
+  stale(true);
   const my=++job,nc=G.nc,nr=G.nr,N=nc*nr,g={a:new Float32Array(N),c:new Float32Array(N),ia:new Int32Array(N).fill(-1),ic:new Int32Array(N).fill(-1),cs:new Array(N)},xs=[],ys=[];
   for(let c=0;c<nc;c++)xs[c]=kx(G.lon1+c*G.st);for(let r=0;r<nr;r++)ys[r]=ky(G.lat2-r*G.st);
   for(let r=0;r<nr;r++)for(let c=0;c<nc;c++)g.cs[r*nc+c]=siteFor(S.vs||vsAt(G.lat2-r*G.st,G.lon1+c*G.st)||360);
@@ -287,12 +289,12 @@ async function buildGrid(){
     let x0=e.x,x1=e.x,y0=e.y,y1=e.y;if(e.q)for(let i=0;i<e.q.length;i+=2){x0=Math.min(x0,e.q[i]);x1=Math.max(x1,e.q[i]);y0=Math.min(y0,e.q[i+1]);y1=Math.max(y1,e.q[i+1])}
     const R=e.rcut+e.red,c0=Math.max(0,Math.floor((x0-R-xs[0])/dx)),c1=Math.min(nc-1,Math.ceil((x1+R-xs[0])/dx)),r0=Math.max(0,Math.floor((ys[0]-y1-R)/dy)),r1=Math.min(nr-1,Math.ceil((ys[0]-y0+R)/dy));
     for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const k=r*nc+c;SITE=g.cs[k];const [a,,cv]=motion(e,rjb(e,xs[c],ys[r]));if(a>g.a[k]){g.a[k]=a;g.ia[k]=e.i}if(cv>g.c[k]){g.c[k]=cv;g.ic[k]=e.i}}
-    if(performance.now()-last>40){setSite(pointVs());grid=g;paintHeat();await new Promise(f=>setTimeout(f));if(my!==job)return;last=performance.now()}}
-  setSite(pointVs());g.done=true;grid=g;if(S.sel!=null&&!(EV[S.sel]&&inYr(EV[S.sel])))S.sel=null;owners();paintHeat();selbar();$('status').hidden=true}
+    if(performance.now()-last>40){setSite(pointVs());grid=g;owners();legend();paintHeat();await new Promise(f=>setTimeout(f));if(my!==job)return;last=performance.now()}}
+  setSite(pointVs());g.done=true;grid=g;if(S.sel!=null&&!(EV[S.sel]&&inYr(EV[S.sel])))S.sel=null;owners();legend();paintHeat();selbar();stale(false);$('status').hidden=true}
 const OWNC=['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7'],OTHER=[178,172,166];
 const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function owners(){
-  if(!grid||!grid.done||!MASK)return;const ix=grid['i'+S.metric],cnt=new Map();let tot=0;
+  if(!grid||!MASK)return;const ix=grid['i'+S.metric],cnt=new Map();let tot=0;
   for(let i=0;i<ix.length;i++){if(!MASK[i]||ix[i]<0)continue;tot++;cnt.set(ix[i],(cnt.get(ix[i])||0)+1)}
   const list=[...cnt].sort((a,b)=>b[1]-a[1]).map(([i,n],j)=>({i,n,pct:100*n/tot,col:j<8?OWNC[j]:null}));
   OWN={list,tot,rgb:new Map(list.filter(o=>o.col).map(o=>[o.i,hexRGB(o.col)]))};renderOwners()}
@@ -413,7 +415,7 @@ function selbar(){const el=$('selbar');if(S.sel==null||!EV[S.sel]){el.hidden=tru
   el.innerHTML=`<div><b>M${e.m.toFixed(1)} ${esc(label(e))}</b>, ${date(e.t)}. ${o?`It holds the ${k==='a'?'peak-g':'impulse'} record across ${o.pct<1?'under 1':Math.round(o.pct)}% of the mapped land (solid colour), up to ${fmtK(k,mx)}.`:'It holds no records in the mapped area: everywhere it reached, another quake shook harder.'} Faded colour shows where it was felt but another quake shook harder.</div><button id="selx">Clear</button>`;
   el.hidden=false;$('selx').onclick=clearSel}
 function renderOwners(){const el=$('owners');if(!OWN||!OWN.list.length){el.innerHTML='';return}const k=S.metric,top=OWN.list.slice(0,8),rest=100-top.reduce((s,o)=>s+o.pct,0);
-  el.innerHTML=`<h3>Which earthquakes hold the ${k==='a'?'peak-g':'impulse'} records?</h3><p class="sub">Share of the mapped land where each quake caused the strongest shaking. Pick one to see its footprint, or switch the map to <button class="lnk" id="ownLay">Record holders</button>.</p>
+  el.innerHTML=`<h3>Which earthquakes hold the ${k==='a'?'peak-g':'impulse'} records${S.y0===1800&&S.y1===2026?'':`, ${S.y0} to ${S.y1}`}?</h3><p class="sub">Share of the mapped land where each quake caused the strongest shaking. Pick one to see its footprint, or switch the map to <button class="lnk" id="ownLay">Record holders</button>.</p>
   <ol class="ownl">${top.map(o=>{const e=EV[o.i];return `<li><button class="own" data-i="${o.i}" aria-pressed="${S.sel===o.i}"><i style="background:${o.col}"></i><span class="on">M${e.m.toFixed(1)} ${esc(label(e))} <span class="yr">${e.yr}</span></span><span class="pc">${o.pct<1?'<1':Math.round(o.pct)}%</span></button></li>`}).join('')}</ol>
   ${OWN.list.length>8?`<p class="sub">${OWN.list.length-8} other earthquakes hold the remaining ${Math.round(rest)}%.</p>`:''}`;
   $('ownLay').onclick=()=>setLayer('own')}
@@ -596,7 +598,7 @@ function brushDraw(){const svg=$('brs'),w=brush.clientWidth,h=brush.clientHeight
   $('rngT').textContent=S.y0===BR.min&&S.y1===BR.max?'all records, 1800 to today':`${S.y0} to ${S.y1}`;
   document.querySelectorAll('.rngp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.y0&&S.y1===BR.max))}
 function setRange(a,b,final){a=Math.round(a);b=Math.round(b);if(b-a<4){if(brDrag&&brDrag.k==='l')a=b-4;else b=a+4}a=Math.max(BR.min,Math.min(BR.max-4,a));b=Math.min(BR.max,Math.max(a+4,b));
-  const ch=a!==S.y0||b!==S.y1;S.y0=a;S.y1=b;if(ch)BR.dirty=true;brushDraw();if(ch&&EV.length)query();if(final&&BR.dirty){BR.dirty=false;clearTimeout(brT);brT=setTimeout(()=>{brT=0;recompute();save()},final==='key'?450:0)}}
+  const ch=a!==S.y0||b!==S.y1;S.y0=a;S.y1=b;if(ch){BR.dirty=true;stale(true)}brushDraw();if(ch&&EV.length)query();if(final&&BR.dirty){BR.dirty=false;clearTimeout(brT);brT=setTimeout(()=>{brT=0;recompute();save()},final==='key'?450:0)}}
 const yrAt=cx=>{const r=brush.getBoundingClientRect();return BR.min+(cx-r.left)/r.width*(BR.max+1-BR.min)};
 brush.addEventListener('pointerdown',ev=>{const y=yrAt(ev.clientX),t=ev.target.closest('[data-k]');let k=t?t.dataset.k:null;
   if(!k){k=Math.abs(y-S.y0)<Math.abs(y-S.y1)?'l':'r';if(k==='l')setRange(y,S.y1);else setRange(S.y0,y)}
